@@ -34,7 +34,8 @@ private func loese(_ m: [[Double]], _ r: [Double]) -> [Double]? {
 
 private func huelle(_ p: [P]) -> [P] {
     let s = p.sorted { $0.x != $1.x ? $0.x < $1.x : $0.y < $1.y }; guard s.count > 2 else { return s }
-    func zug(_ s: [P]) -> [P] { var h: [P] = []; for q in s { while h.count > 1, (h[h.count - 1].x - h[h.count - 2].x) * (q.y - h[h.count - 2].y) - (h[h.count - 1].y - h[h.count - 2].y) * (q.x - h[h.count - 2].x) <= 0 { h.removeLast() }; h.append(q) }; return h.dropLast() }
+    func kreuz(_ o: P, _ a: P, _ b: P) -> Double { let u = a - o, v = b - o; return u.x * v.y - u.y * v.x }
+    func zug(_ s: [P]) -> [P] { var h: [P] = []; for q in s { while h.count > 1, kreuz(h[h.count - 2], h[h.count - 1], q) <= 0 { h.removeLast() }; h.append(q) }; return h.dropLast() }
     return zug(s) + zug(s.reversed())
 }
 /// Abstand vom Punkt c zum Rand der Hülle in Richtung w
@@ -158,7 +159,7 @@ struct Einsetzer {
         let augen = g.augen.flatMap { $0 } + q.augen.flatMap { $0 }.map(zurueck.callAsFunction), brauen = g.brauen + q.brauen.map(zurueck.callAsFunction), mund = g.mund + q.mund.map(zurueck.callAsFunction)
         let am = schwerpunkt(augen), kinn = g.kontur.max { simd_dot($0 - am, schwerpunkt(g.mund) - am) < simd_dot($1 - am, schwerpunkt(g.mund) - am) }!, hoch = am - kinn, quer = P(-hoch.y, hoch.x) / max(1, simd_length(hoch))
         let weite = simd_distance(schwerpunkt(g.augen[0]), schwerpunkt(g.augen[1]))
-        let stirn = [-0.75, -0.4, 0, 0.4, 0.75].map { am + hoch * (0.44 - 0.16 * $0 * $0) + quer * ($0 * weite) }
+        let stirn = [-0.75, -0.4, 0, 0.4, 0.75].map { (x: Double) -> P in let h: P = hoch * (0.44 - 0.16 * x * x), q: P = quer * (x * weite); return am + h + q }
         let gesicht = huelle(g.kontur + stirn), n = Self.richtungen, w = (0..<n).map { Double($0) / Double(n) * 2 * .pi }
 
         // Haare rings um die obere Gesichtshälfte vergleichen, grob, damit einzelne Strähnen nicht zählen
@@ -185,8 +186,8 @@ struct Einsetzer {
                 var d = F4.zero; for t in -2...2 { let p = c + P(cos(w[i]), sin(w[i])) * (s[i] + Double(t) * 0.012 * b); d += G.wert(p) - Q.wert(l(p)) * ton }
                 return (d / 5).clamped(lowerBound: F4(repeating: -0.18), upperBound: F4(repeating: 0.18))
             }
-            ab = (0..<n).map { i in var m = F4.zero; for z in 0..<3 { m[z] = (-6...6).map { ab[(i + $0 + n) % n][z] }.sorted()[6] }; return m }
-            ab = (0..<n).map { i in (-5...5).reduce(F4.zero) { $0 + ab[(i + $1 + n) % n] } / 11 }
+            ab = (0..<n).map { i -> F4 in var m = F4.zero; for z in 0..<3 { m[z] = (-6...6).map { (k: Int) -> Float in ab[(i + k + n) % n][z] }.sorted()[6] }; return m }
+            ab = (0..<n).map { i -> F4 in var m = F4.zero; for k in -5...5 { m += ab[(i + k + n) % n] }; return m / 11 }
             func je<T>(_ p: P, _ f: (Int, Int, Double) -> T) -> T { let d = p - c; var v = atan2(d.y, d.x) / (2 * .pi) * Double(n); if v < 0 { v += Double(n) }; let i = Int(v); return f(i % n, (i + 1) % n, v - Double(i)) }
             func grenze(_ p: P) -> Double { je(p) { s[$0] * (1 - $2) + s[$1] * $2 } }
 

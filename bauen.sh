@@ -1,11 +1,10 @@
 #!/bin/zsh
 # Baut PhotoSort.app.
 #   --installieren  legt sie in den Ordner „Programme“
-#   --paket         packt sie als ZIP für ein Release, für Apple-Chips und Intel
+#   --paket         packt sie als ZIP für ein Release
 set -e
 cd "${0:a:h}"
 bau=(-c release --product PhotoSort)
-[[ "$1" == "--paket" ]] && bau+=(--arch arm64 --arch x86_64)
 swift build $bau
 app=.build/PhotoSort.app
 rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"

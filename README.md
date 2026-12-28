@@ -11,7 +11,7 @@ next to each other and suggests which one to keep. You decide, and nothing leave
 ## Download
 
 Get the latest version from the [Releases](https://github.com/JonasTae/PhotoSort/releases) page, unpack the ZIP and drag
-PhotoSort into your Applications folder. You need macOS 26 or later.
+PhotoSort into your Applications folder. You need macOS 26 or later and a Mac with Apple silicon (M1 or newer).
 
 The app is not notarized by Apple. The first time you open it, macOS will block it. Go to System Settings, Privacy &
 Security, scroll down and click Open Anyway. If you would rather not do that, you can [build it yourself](#building).

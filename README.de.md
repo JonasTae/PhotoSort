@@ -11,7 +11,7 @@ Von einem Moment macht man zehn Fotos, und Jahre später liegen immer noch alle 
 ## Download
 
 Die aktuelle Version liegt unter [Releases](https://github.com/JonasTae/PhotoSort/releases). ZIP entpacken und PhotoSort
-in den Ordner „Programme“ ziehen. Nötig ist macOS 26 oder neuer.
+in den Ordner „Programme“ ziehen. Nötig sind macOS 26 oder neuer und ein Mac mit Apple-Chip (M1 oder neuer).
 
 Die App ist nicht von Apple beglaubigt, deshalb blockiert macOS sie beim ersten Öffnen. Geh in den Systemeinstellungen zu
 Datenschutz & Sicherheit, scrolle nach unten und klicke auf „Dennoch öffnen“. Wer das nicht möchte, kann sie

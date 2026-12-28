@@ -8,7 +8,7 @@ The rating uses the image recognition built into macOS, and your photos are neve
 
 ## Installing
 
-PhotoSort needs macOS 26 or later. Download the ZIP from the
+PhotoSort needs macOS 26 or later and a Mac with Apple silicon (M1 or newer). Download the ZIP from the
 [Releases](https://github.com/JonasTae/PhotoSort/releases) page, unpack it and drag **PhotoSort** into your
 Applications folder.
 

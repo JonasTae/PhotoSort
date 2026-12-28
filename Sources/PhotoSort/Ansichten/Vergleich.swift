@@ -299,6 +299,13 @@ struct Schild: View {
 struct Dock: View {
     let serie: Serie
     @Environment(Modell.self) private var modell
+    private func stand(da: Int, weg: Int, bleiben: Int, fertig: Bool) -> String {
+        var t = [serie.beginn?.formatted(date: .abbreviated, time: .shortened) ?? L("ohne Datum")]
+        if serie.mehrere, da > 0 { t.append(L("\(bleiben) von \(da) behalten")) }
+        if serie.mehrere, weg > 0 { t.append(L("\(weg) entfernt")) }
+        if modell.istFrueher(serie) { t.append(L("früher entschieden")) } else if fertig { t.append(L("fertig")) }
+        return t.joined(separator: ", ")
+    }
     var body: some View {
         let s = modell.serien, i = s.firstIndex { $0.id == serie.id } ?? 0, da = serie.da.count, weg = serie.fotos.count - da, bleiben = serie.da.filter(modell.behalten).count, fertig = modell.istFertig(serie)
         GlassEffectContainer(spacing: 10) {
@@ -313,7 +320,7 @@ struct Dock: View {
                     } else {
                         HStack(spacing: 7) {
                             Text("\(serie.mehrere ? L("Serie") : L("Einzelfoto")) \(i + 1) von \(s.count)").fontWeight(.semibold)
-                            Text(([serie.beginn?.formatted(date: .abbreviated, time: .shortened) ?? L("ohne Datum")] + (serie.mehrere ? [da > 0 ? L("\(bleiben) von \(da) behalten") : nil, weg > 0 ? L("\(weg) entfernt") : nil].compactMap { $0 } : []) + (modell.istFrueher(serie) ? [L("früher entschieden")] : fertig ? [L("fertig")] : [])).joined(separator: ", ")).foregroundStyle(.secondary)
+                            Text(stand(da: da, weg: weg, bleiben: bleiben, fertig: fertig)).foregroundStyle(.secondary)
                         }.lineLimit(1)
                     }
                     if serie.mehrere {

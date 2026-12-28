@@ -6,7 +6,7 @@ For anything bigger than a bug fix, please open an issue first so we can talk ab
 
 ## Building and testing
 
-You need macOS 26 and Xcode 26 or later.
+You need macOS 26, Xcode 26 or later and a Mac with Apple silicon.
 
 ```bash
 ./bauen.sh     # builds .build/PhotoSort.app
