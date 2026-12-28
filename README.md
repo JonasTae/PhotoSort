@@ -8,6 +8,10 @@
 You take ten pictures of the same moment, and years later all ten are still in your library. PhotoSort puts similiar photos
 next to each other and suggests which one to keep. You decide, and nothing leaves an album untill you say so.
 
+**PhotoSort works entirely on your Mac.** Finding similar photos, recognizing faces and rating them all happens locally, on Apple
+silicon with the Neural Engine. There is no cloud service behind it, no account and no tracking. If you connect your own photo
+server, the app talks to that server and to nobody else.
+
 ## Download
 
 Get the latest version from the [Releases](https://github.com/JonasTae/PhotoSort/releases) page, unpack the ZIP and drag
@@ -27,8 +31,8 @@ photo and the originals are not touched. No generated faces, every one comes fro
 Rejected photos are not deleted by default. They only leave the album, or move to a seperate folder, and you can bring them back
 later. Archiving and deleting are there too if you want them.
 
-The analysis runs on your Mac with Apple's Vision framework. There is no account and no tracking, and your photos are not
-uploaded anywhere. Passwords and API keys are stored in the keychain.
+Everything is analyzed with Apple's Vision framework, which is part of macOS. Settings and previews are stored in plain files on
+your Mac, passwords and API keys in the keychain.
 
 ![All series of an album with the number of photos and the time](docs/images/overview-en.png)
 

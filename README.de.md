@@ -8,6 +8,10 @@
 Von einem Moment macht man zehn Fotos, und Jahre später liegen immer noch alle zehn in der Mediathek. PhotoSort stellt
 ähnliche Fotos nebeneinander und schlägt vor, welches bleiben soll. Du entscheidest, und vorher verlässt kein Foto ein Album.
 
+**PhotoSort arbeitet komplett auf deinem Mac.** Ähnliche Fotos finden, Gesichter erkennen und bewerten, das alles passiert lokal,
+auf den M-Chips mit der Neural Engine. Dahinter steckt kein Cloud-Dienst, es gibt kein Konto und keine Statistik. Bindest du
+deinen eigenen Fotoserver ein, spricht die App nur mit diesem und mit niemandem sonst.
+
 ## Download
 
 Die aktuelle Version liegt unter [Releases](https://github.com/JonasTae/PhotoSort/releases). ZIP entpacken und PhotoSort
@@ -29,8 +33,8 @@ aus einem deiner Fotos.
 Aussortierte Fotos werden normalerweise nicht gelöscht. Sie verlassen nur das Album oder kommen in einen eigenen Ordner, und du
 kannst sie später zurückholen. Archivieren und Löschen gehen auch, wenn du das willst.
 
-Die Bewertung läuft auf deinem Mac mit der Bilderkennung von Apple. Es gibt kein Konto und keine Statistik, und deine Fotos
-werden nirgends hochgeladen. Passwörter und API-Schlüssel liegen im Schlüsselbund.
+Die Bilderkennung kommt von Apple und ist Teil von macOS. Einstellungen und Vorschaubilder liegen als lesbare Dateien auf deinem
+Mac, Passwörter und API-Schlüssel im Schlüsselbund.
 
 ![Alle Serien eines Albums mit Anzahl der Fotos und Uhrzeit](docs/images/overview-de.png)
 
