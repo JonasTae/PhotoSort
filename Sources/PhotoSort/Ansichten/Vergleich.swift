@@ -76,7 +76,7 @@ struct Serienleiste: View {
             }
             .contentShape(.rect)
             .onContinuousHover { p in
-                if case .active(let o) = p, n > 0 { unter = (max(0, min(n - 1, Int(o.x / g.size.width * Double(n)))), o.x) } else { unter = nil }
+                if case .active(let o) = p, n > 0 { unter = (i: max(0, min(n - 1, Int(o.x / g.size.width * Double(n)))), x: Double(o.x)) } else { unter = nil }
             }
             .onTapGesture { o in if n > 0 { modell.zeige(s[max(0, min(n - 1, Int(o.x / g.size.width * Double(n))))]) } }
             .overlay(alignment: .topLeading) {
