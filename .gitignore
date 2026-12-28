@@ -1,0 +1,61 @@
+# Bauen
+.build/
+.swiftpm/
+DerivedData/
+*.app
+*.dmg
+*.pkg
+*.xcarchive
+*.dSYM/
+
+# Xcode, nur für diesen Rechner
+xcuserdata/
+*.xcuserstate
+*.xcworkspace/
+
+# macOS und Editoren
+.DS_Store
+.vscode/
+.idea/
+.claude/
+*.swp
+
+# Zugangsdaten und Zertifikate
+.env
+.env.*
+*.key
+*.pem
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+einstellungen.json
+
+# Daten der App und echte Fotos gehören nie hierher
+daten/
+album.json
+analyse.json
+entscheidungen.json
+sicherungen/
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.heif
+*.tif
+*.tiff
+*.dng
+*.cr2
+*.cr3
+*.nef
+*.arw
+*.raf
+*.mov
+*.mp4
+
+# Ausnahme: Bildschirmfotos vom gezeichneten Beispielalbum
+!docs/images/*.png
+
+# Entwürfe mit privaten Beispielbildern
+mockups/

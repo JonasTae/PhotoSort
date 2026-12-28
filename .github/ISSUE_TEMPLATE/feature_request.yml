@@ -1,0 +1,11 @@
+name: Idea
+description: Something you are missing. German is fine too.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+      description: Tell me what you are trying to get done, not only how the button should look.
+    validations:
+      required: true

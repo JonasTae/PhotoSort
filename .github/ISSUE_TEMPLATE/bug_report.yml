@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work. German is fine too.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? If there was an error message, please copy it.
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Photo source
+      options:
+        - Photos app
+        - Folder, Synology or QNAP
+        - iPhone or camera
+        - Lightroom or digiKam
+        - Immich
+        - PhotoPrism
+        - Nextcloud
+        - Piwigo
+        - LibrePhotos
+        - Lychee
+        - Does not matter
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: PhotoSort (see About PhotoSort), macOS, and the server if you use one
+      placeholder: PhotoSort 1.0, macOS 26.2, Immich 2.5
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Screenshots help. Please hide private photos, server addresses and keys.

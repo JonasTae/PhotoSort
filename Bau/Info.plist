@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>PhotoSort</string>
+<key>CFBundleDisplayName</key><string>PhotoSort</string>
+<key>CFBundleIdentifier</key><string>io.github.jonastae.photosort</string>
+<key>PhotoSortDatenordner</key><string>PhotoSort</string>
+<key>NSHumanReadableCopyright</key><string>© 2026 JonasTae</string>
+<key>CFBundleExecutable</key><string>PhotoSort</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleIconName</key><string>PhotoSort</string>
+<key>CFBundleIconFile</key><string>PhotoSort</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>de</string></array>
+<key>CFBundleDocumentTypes</key><array><dict>
+<key>CFBundleTypeName</key><string>Folder with photos</string>
+<key>CFBundleTypeRole</key><string>Viewer</string>
+<key>LSHandlerRank</key><string>Alternate</string>
+<key>LSItemContentTypes</key><array><string>public.folder</string></array>
+</dict></array>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPhotoLibraryUsageDescription</key><string>PhotoSort shows your albums and only takes rejected photos out of an album once you confirm it. Everything stays on your Mac.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Lets PhotoSort reach your photo server or NAS on your home network.</string>
+<key>NSDesktopFolderUsageDescription</key><string>Lets you go through photos from a folder on your desktop.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>Lets you go through photos from a folder in “Documents”.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>Lets you go through photos from a folder in “Downloads”.</string>
+<key>NSFileProviderDomainUsageDescription</key><string>Lets you go through photos from cloud folders such as Google Drive or Dropbox.</string>
+<key>NSNetworkVolumesUsageDescription</key><string>Lets you go through photos on a network drive.</string>
+<key>NSRemovableVolumesUsageDescription</key><string>Lets you go through photos on a memory card or hard drive.</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
+</dict></plist>

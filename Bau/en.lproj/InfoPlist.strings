@@ -1,0 +1,8 @@
+"NSPhotoLibraryUsageDescription" = "PhotoSort shows your albums and only takes rejected photos out of an album once you confirm it. Everything stays on your Mac.";
+"NSLocalNetworkUsageDescription" = "Lets PhotoSort reach your photo server or NAS on your home network.";
+"NSDesktopFolderUsageDescription" = "Lets you go through photos from a folder on your desktop.";
+"NSDocumentsFolderUsageDescription" = "Lets you go through photos from a folder in “Documents”.";
+"NSDownloadsFolderUsageDescription" = "Lets you go through photos from a folder in “Downloads”.";
+"NSFileProviderDomainUsageDescription" = "Lets you go through photos from cloud folders such as Google Drive or Dropbox.";
+"NSNetworkVolumesUsageDescription" = "Lets you go through photos on a network drive.";
+"NSRemovableVolumesUsageDescription" = "Lets you go through photos on a memory card or hard drive.";

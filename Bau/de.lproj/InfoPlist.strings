@@ -1,0 +1,9 @@
+"NSPhotoLibraryUsageDescription" = "PhotoSort zeigt deine Alben und nimmt aussortierte Fotos erst dann aus einem Album, wenn du es bestätigst. Alles bleibt auf deinem Mac.";
+"NSLocalNetworkUsageDescription" = "Damit PhotoSort deinen Fotoserver oder dein NAS im Heimnetz erreicht.";
+"NSDesktopFolderUsageDescription" = "Damit du Fotos aus einem Ordner auf dem Schreibtisch durchsehen kannst.";
+"NSDocumentsFolderUsageDescription" = "Damit du Fotos aus einem Ordner in „Dokumente“ durchsehen kannst.";
+"NSDownloadsFolderUsageDescription" = "Damit du Fotos aus einem Ordner in „Downloads“ durchsehen kannst.";
+"NSFileProviderDomainUsageDescription" = "Damit du Fotos aus Cloud-Ordnern wie Google Drive oder Dropbox durchsehen kannst.";
+"NSNetworkVolumesUsageDescription" = "Damit du Fotos auf einem Netzlaufwerk durchsehen kannst.";
+"NSRemovableVolumesUsageDescription" = "Damit du Fotos auf einer Speicherkarte oder Festplatte durchsehen kannst.";
+"Folder with photos" = "Ordner mit Fotos";

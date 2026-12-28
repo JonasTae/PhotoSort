@@ -1,0 +1,69 @@
+<p align="center"><img src="docs/images/icon.png" width="128" alt=""></p>
+<h1 align="center">PhotoSort</h1>
+<p align="center">Compare similar photos on your Mac and keep the best ones.</p>
+<p align="center">English | <a href="README.de.md">Deutsch</a></p>
+
+![Three similar group photos side by side, each with points for smile, eyes and sharpness](docs/images/compare-en.png)
+
+You take ten pictures of the same moment, and years later all ten are still in your library. PhotoSort puts similiar photos
+next to each other and suggests which one to keep. You decide, and nothing leaves an album untill you say so.
+
+## Download
+
+Get the latest version from the [Releases](https://github.com/JonasTae/PhotoSort/releases) page, unpack the ZIP and drag
+PhotoSort into your Applications folder. You need macOS 26 or later.
+
+The app is not notarized by Apple. The first time you open it, macOS will block it. Go to System Settings, Privacy &
+Security, scroll down and click Open Anyway. If you would rather not do that, you can [build it yourself](#building).
+
+## What it does
+
+Photos taken within a short time that look alike are grouped into a series. Every photo gets points for smiling faces,
+open eyes, sharpness and exposure, and the one with the most points is preselected. You can change how much each of these counts.
+
+If somebody blinked in the best shot, you can swap in their face from another photo of the same series. The result is saved as a new
+photo and the originals are not touched. No generated faces, every one comes from a picture you took.
+
+Rejected photos are not deleted by default. They only leave the album, or move to a seperate folder, and you can bring them back
+later. Archiving and deleting are there too if you want them.
+
+The analysis runs on your Mac with Apple's Vision framework. There is no account and no tracking, and your photos are not
+uploaded anywhere. Passwords and API keys are stored in the keychain.
+
+![All series of an album with the number of photos and the time](docs/images/overview-en.png)
+
+## Where your photos can be
+
+- Photos app, including iCloud Photos
+- Folders, including network drives and cloud folders such as iCloud Drive or Dropbox
+- iPhone, iPad and cameras connected by cable
+- Synology and QNAP
+- Immich, PhotoPrism, Nextcloud, Piwigo, LibrePhotos and Lychee
+- Folders you also use in Lightroom Classic or digiKam
+
+I use it with Immich. The other servers and the iPhone import have so far only been tested against simulated ones, so
+please try them with a test album first and [tell me](https://github.com/JonasTae/PhotoSort/issues) wich problems you run into.
+
+PhotoSort is available in English and German. It follows the language of your Mac, and you can change that in Settings.
+The [manual](docs/manual.md) explains everything in detail and is also built into the app under Help.
+
+## Building
+
+You need Xcode 26 or later. There are no other dependencies.
+
+```bash
+git clone https://github.com/JonasTae/PhotoSort.git
+cd PhotoSort
+./bauen.sh --installieren
+```
+
+This builds the app and puts it into your Applications folder. Without `--installieren` it stays in `.build`.
+
+## Contributing
+
+Bug reports, translations and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) describes how the code is organized
+and how to run the tests. The code is written in German, but you are free to use English for issues and definately for pull requests.
+
+## License
+
+[GPL 3.0](LICENSE)
