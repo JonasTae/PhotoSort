@@ -14,11 +14,11 @@ server, the app talks to that server and to nobody else.
 
 ## Download
 
-Get the latest version from the [Releases](https://github.com/JonasTae/PhotoSort/releases) page, unpack the ZIP and drag
+Get the latest version from the [Releases](https://github.com/JonasTae/PhotoSort/releases) page, open the DMG and drag
 PhotoSort into your Applications folder. You need macOS 26 or later and a Mac with Apple silicon (M1 or newer).
 
-The app is not notarized by Apple. The first time you open it, macOS will block it. Go to System Settings, Privacy &
-Security, scroll down and click Open Anyway. If you would rather not do that, you can [build it yourself](#building).
+The app is signed and notarized by Apple. The first time you open it, macOS only asks whether you really want to open an app
+from the internet. You can also [build it yourself](#building).
 
 ## What it does
 

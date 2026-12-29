@@ -8,11 +8,10 @@ Die Bewertung macht Apples eingebaute Bilderkennung, die Fotos werden nirgends h
 
 ## Installieren
 
-PhotoSort braucht macOS 26 oder neuer und einen Mac mit Apple-Chip (M1 oder neuer). Lade das ZIP von der Seite
-[Releases](https://github.com/JonasTae/PhotoSort/releases), entpacke es und zieh **PhotoSort** in den Ordner „Programme“.
+PhotoSort braucht macOS 26 oder neuer und einen Mac mit Apple-Chip (M1 oder neuer). Lade das DMG von der Seite
+[Releases](https://github.com/JonasTae/PhotoSort/releases), öffne es und zieh **PhotoSort** in den Ordner „Programme“.
 
-Meldet macOS, dass es die App nicht überprüfen kann, öffne **Systemeinstellungen**, **Datenschutz & Sicherheit**, scrolle
-nach unten und klicke auf **Dennoch öffnen**. Das ist nur einmal je Version nötig.
+Beim ersten Öffnen fragt macOS, ob du eine App aus dem Internet wirklich öffnen möchtest. Klicke auf **Öffnen**.
 
 ## Sprache
 

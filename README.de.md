@@ -14,12 +14,11 @@ deinen eigenen Fotoserver ein, spricht die App nur mit diesem und mit niemandem 
 
 ## Download
 
-Die aktuelle Version liegt unter [Releases](https://github.com/JonasTae/PhotoSort/releases). ZIP entpacken und PhotoSort
+Die aktuelle Version liegt unter [Releases](https://github.com/JonasTae/PhotoSort/releases). DMG öffnen und PhotoSort
 in den Ordner „Programme“ ziehen. Nötig sind macOS 26 oder neuer und ein Mac mit Apple-Chip (M1 oder neuer).
 
-Die App ist nicht von Apple beglaubigt, deshalb blockiert macOS sie beim ersten Öffnen. Geh in den Systemeinstellungen zu
-Datenschutz & Sicherheit, scrolle nach unten und klicke auf „Dennoch öffnen“. Wer das nicht möchte, kann sie
-[selbst bauen](#selbst-bauen).
+Die App ist signiert und von Apple beglaubigt. Beim ersten Öffnen fragt macOS nur, ob du eine App aus dem Internet wirklich
+öffnen möchtest. Du kannst sie auch [selbst bauen](#selbst-bauen).
 
 ## Was die App macht
 
