@@ -16,8 +16,9 @@ xcrun xcstringstool compile Bau/Localizable.xcstrings --output-directory "$app/C
 for s in en de; do cp Bau/$s.lproj/InfoPlist.strings "$app/Contents/Resources/$s.lproj/"; done
 cp docs/manual.md "$app/Contents/Resources/en.lproj/manual.md"
 cp docs/manual.de.md "$app/Contents/Resources/de.lproj/manual.md"
-xcrun actool Bau/PhotoSort.icon --compile "$app/Contents/Resources" --app-icon PhotoSort --platform macosx \
-  --minimum-deployment-target 26.0 --output-partial-info-plist .build/icon.plist --errors --output-format human-readable-text >/dev/null
+# Vollständige Pfade, weil actool als Dienst weiterläuft und relative im Ordner eines früheren Aufrufs suchen kann
+xcrun actool "$PWD/Bau/PhotoSort.icon" --compile "$PWD/$app/Contents/Resources" --app-icon PhotoSort --platform macosx \
+  --minimum-deployment-target 26.0 --output-partial-info-plist "$PWD/.build/icon.plist" --errors --output-format human-readable-text >/dev/null
 if [[ "$1" == "--paket" ]]; then
   codesign --force --options runtime --entitlements Bau/Rechte.plist --sign - "$app"
   dmg=".build/PhotoSort-$(plutil -extract CFBundleShortVersionString raw Bau/Info.plist).dmg"
