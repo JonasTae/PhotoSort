@@ -5,12 +5,13 @@ cd "${0:a:h}"; o=$(mktemp -d)
 swift build --build-tests > $o/bau 2>&1 || { grep error: $o/bau; rm -r $o; exit 1 }
 bin=$(swift build --show-bin-path); h=$(xcrun --find swift); h=${h:h:h}/libexec/swift/pm/swiftpm-testing-helper; fw=$(xcode-select -p)/Platforms/MacOSX.platform/Developer
 i=0; p=()
-starte() { i=$((i+1)); DYLD_FRAMEWORK_PATH=$fw/Library/Frameworks DYLD_LIBRARY_PATH=$fw/usr/lib $h --test-bundle-path $bin/$1.xctest/Contents/MacOS/$1 --testing-library swift-testing "${@:2}" > $o/$i 2>&1 & p+=($!) }
-starte PhotoSortTests --skip "AugenTests|GesichterTests"
-starte PhotoSortTests --filter "AugenTests|GesichterTests"
-starte KombinierenTests --filter "alleAugenOffen|restUnveraendert|speichern"
-starte KombinierenTests --filter "gedreht|hand|einzelTausch|ausAndererSerie|wiederfinden|anDerKlickstelle"
-starte KombinierenTests --skip "alleAugenOffen|restUnveraendert|speichern|gedreht|hand|einzelTausch|ausAndererSerie|wiederfinden|anDerKlickstelle"
+# Xcode 26 legt alle Tests in ein gemeinsames Paket, neuere Versionen eins je Ziel. Deshalb nennt jeder Filter sein Ziel.
+starte() { i=$((i+1)); local t=$1; [[ -e $bin/$t.xctest ]] || t=PhotoSortPackageTests; DYLD_FRAMEWORK_PATH=$fw/Library/Frameworks DYLD_LIBRARY_PATH=$fw/usr/lib $h --test-bundle-path $bin/$t.xctest/Contents/MacOS/$t --testing-library swift-testing "${@:2}" > $o/$i 2>&1 & p+=($!) }
+starte PhotoSortTests --filter '^PhotoSortTests\.' --skip "AugenTests|GesichterTests"
+starte PhotoSortTests --filter '^PhotoSortTests\..*(AugenTests|GesichterTests)'
+starte KombinierenTests --filter '^KombinierenTests\..*(alleAugenOffen|restUnveraendert|speichern)'
+starte KombinierenTests --filter '^KombinierenTests\..*(gedreht|hand|einzelTausch|ausAndererSerie|wiederfinden|anDerKlickstelle)'
+starte KombinierenTests --filter '^KombinierenTests\.' --skip "alleAugenOffen|restUnveraendert|speichern|gedreht|hand|einzelTausch|ausAndererSerie|wiederfinden|anDerKlickstelle"
 ( sleep ${ZEITLIMIT:-120}; kill $p ) &>/dev/null & wache=$!        # hängt etwas, ist nach zwei Minuten Schluss, auf langsamen Rechnern mit ZEITLIMIT später
 r=0; for q in $p; do wait $q || r=1; done
 kill $wache 2>/dev/null
