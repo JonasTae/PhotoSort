@@ -26,7 +26,7 @@ extension Alle { @Suite @MainActor final class Neues {
     private var datei: String { (try? String(contentsOf: Ablage.einstellungen, encoding: .utf8)) ?? "" }
 
     @Test func schutztextIstLeer() throws {
-        #expect(EinstellungenDatei().geschuetzt.isEmpty && EinstellungenDatei().schutz.isEmpty)
+        #expect(EinstellungenDatei().geschuetzt.isEmpty && EinstellungenDatei().schutz == [] && EinstellungenDatei().schutz.favoriten)
         #expect(try JSONDecoder().decode(EinstellungenDatei.self, from: Data(#"{"geschuetzt":"Muster"}"#.utf8)).schutz == ["muster"])
     }
 

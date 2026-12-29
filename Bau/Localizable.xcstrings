@@ -3776,6 +3776,22 @@
         }
       }
     },
+    "Das gilt auch für RAW-Dateien, Live-Photo-Videos und Bearbeitungen (XMP und AAE), die zu einem Foto gehören." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das gilt auch für RAW-Dateien, Live-Photo-Videos und Bearbeitungen (XMP und AAE), die zu einem Foto gehören."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This also applies to RAW files, Live Photo videos and edits (XMP and AAE) that belong to a photo."
+          }
+        }
+      }
+    },
     "Das hat nicht geklappt" : {
       "localizations" : {
         "de" : {
@@ -4992,6 +5008,22 @@
         }
       }
     },
+    "Diese Begleitdateien ließen sich nicht mitnehmen: " : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Begleitdateien ließen sich nicht mitnehmen: "
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These accompanying files could not be moved along: "
+          }
+        }
+      }
+    },
     "Diese Fotos gibt es in %@ nicht mehr. Sie wurden dort inzwischen gelöscht." : {
       "localizations" : {
         "de" : {
@@ -6060,6 +6092,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It is added as a new photo to your library."
+          }
+        }
+      }
+    },
+    "Favoriten bleiben immer. Ändern kannst du das in den Einstellungen unter „Aussortieren“." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten bleiben immer. Ändern kannst du das in den Einstellungen unter „Aussortieren“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorites are always kept. You can change this in Settings under “Rejected Photos”."
+          }
+        }
+      }
+    },
+    "Favoriten schützen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favoriten schützen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protect favorites"
           }
         }
       }
@@ -10320,6 +10384,22 @@
         }
       }
     },
+    "PhotoSort konnte nicht prüfen, welche Fotos Favoriten sind. Es wurde nichts verändert. %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PhotoSort konnte nicht prüfen, welche Fotos Favoriten sind. Es wurde nichts verändert. %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PhotoSort could not check which photos are favorites. Nothing was changed. %@"
+          }
+        }
+      }
+    },
     "PhotoSort löscht in Lychee nichts. Liegt ein Foto noch in anderen Alben, bleibt es dort. Liegt es nur in diesem einen Album, findest du es danach unter „Unsortiert“. Alben, die andere mit dir teilen, kannst du nur ansehen. Tag-Alben und intelligente Alben erscheinen hier nicht, weil Lychee sie selbst füllt." : {
       "localizations" : {
         "de" : {
@@ -11820,6 +11900,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How much each quality counts"
+          }
+        }
+      }
+    },
+    "Was du in der Fotos-App oder in Immich mit einem Herz markiert hast, bleibt immer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du in der Fotos-App oder in Immich mit einem Herz markiert hast, bleibt immer."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos you marked with a heart in the Photos app or in Immich are always kept."
           }
         }
       }
@@ -13516,6 +13612,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "is in the album twice"
+          }
+        }
+      }
+    },
+    "ist ein Favorit und bleibt" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ist ein Favorit und bleibt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "is a favorite and stays"
           }
         }
       }

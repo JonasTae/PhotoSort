@@ -20,9 +20,10 @@ struct Foto: Codable, Equatable, Sendable {
     var hoehe: Int?
     var bytes: Int?
     var pfad: String?            // nur bei Ordnern: Ort innerhalb des Ordners
+    var favorit: Bool?           // in der Fotos-App oder in Immich mit einem Herz markiert, sonst nil
 
-    init(id: String, name: String, zeit: String, breite: Int? = nil, hoehe: Int? = nil, bytes: Int? = nil, pfad: String? = nil) {
-        (self.id, self.name, self.zeit, self.breite, self.hoehe, self.bytes, self.pfad) = (id, name, zeit, breite, hoehe, bytes, pfad)
+    init(id: String, name: String, zeit: String, breite: Int? = nil, hoehe: Int? = nil, bytes: Int? = nil, pfad: String? = nil, favorit: Bool? = nil) {
+        (self.id, self.name, self.zeit, self.breite, self.hoehe, self.bytes, self.pfad, self.favorit) = (id, name, zeit, breite, hoehe, bytes, pfad, favorit)
     }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -33,6 +34,7 @@ struct Foto: Codable, Equatable, Sendable {
         hoehe = try c.decodeIfPresent(Int.self, forKey: .hoehe)
         bytes = try c.decodeIfPresent(Int.self, forKey: .bytes)
         pfad = try c.decodeIfPresent(String.self, forKey: .pfad)
+        favorit = try c.decodeIfPresent(Bool.self, forKey: .favorit)
     }
     var pixel: Int { (breite ?? 0) * (hoehe ?? 0) }
 }
@@ -163,6 +165,7 @@ struct Sicherung: Codable, Sendable {
     var album_vorher: [String]?
     var pfade: [String: String]?
     var verschoben: [String: String]?
+    var begleiter: [String: [String: String]]?      // je Foto: Dateien, die mitgezogen sind, alter Ort -> neuer Ort
     var art: Aktion?                // nil: der Standard der Quelle
     var fotos: [Foto]?              // Angaben zu den entfernten Fotos, damit sie in ihrer Serie stehen bleiben
 }

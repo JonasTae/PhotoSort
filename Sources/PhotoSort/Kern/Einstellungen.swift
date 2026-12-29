@@ -1,5 +1,13 @@
 import Foundation
 
+/// Welche Fotos immer bleiben: mit einem dieser Texte (klein geschrieben) im Dateinamen, dazu Favoriten
+struct Schutz: Equatable, Sendable, ExpressibleByArrayLiteral {
+    var texte: [String], favoriten = true
+    init(texte: [String], favoriten: Bool = true) { self.texte = texte; self.favoriten = favoriten }
+    init(arrayLiteral t: String...) { texte = t }
+    func gilt(_ f: Foto) -> Bool { let n = f.name.lowercased(); return favoriten && f.favorit == true || texte.contains { n.contains($0) } }
+}
+
 /// einstellungen.json: eine lesbare Datei, nur für dich. Geändert wird sie über die App. Passwörter und Schlüssel liegen im Schlüsselbund.
 struct EinstellungenDatei: Codable, Equatable {
     struct Zugang: Codable, Equatable, Sendable {
@@ -46,6 +54,7 @@ struct EinstellungenDatei: Codable, Equatable {
     var server: [String: Zugang] = [:]      // alle anderen Quellen mit Zugangsdaten
     var ordner: [String: OrdnerEintrag] = [:]
     var geschuetzt = ""
+    var favoriten = true                        // Favoriten sind geschützt
     var mitteilen = true                        // Mitteilung, wenn im Hintergrund etwas Längeres fertig ist
     var aussortieren: [String: String] = [:]    // Quelle -> Aktion, nur was vom Standard abweicht
     var kamera = false                          // iPhone und Kamera stehen in der Seitenleiste
@@ -59,6 +68,7 @@ struct EinstellungenDatei: Codable, Equatable {
         server = try c.decodeIfPresent([String: Zugang].self, forKey: .server) ?? [:]
         ordner = try c.decodeIfPresent([String: OrdnerEintrag].self, forKey: .ordner) ?? [:]
         geschuetzt = try c.decodeIfPresent(String.self, forKey: .geschuetzt) ?? ""
+        favoriten = try c.decodeIfPresent(Bool.self, forKey: .favoriten) ?? true
         mitteilen = try c.decodeIfPresent(Bool.self, forKey: .mitteilen) ?? true
         aussortieren = try c.decodeIfPresent([String: String].self, forKey: .aussortieren) ?? [:]
         kamera = try c.decodeIfPresent(Bool.self, forKey: .kamera) ?? false
@@ -83,9 +93,8 @@ struct EinstellungenDatei: Codable, Equatable {
     mutating func setze(_ q: QuellenID, _ a: Aktion, zeitraum: Bool = false) { aussortieren[Self.name(q, zeitraum)] = a == (zeitraum ? q.zeitinfo ?? q.info : q.info).aktion ? nil : a.rawValue }
     private static func name(_ q: QuellenID, _ zeitraum: Bool) -> String { q.rawValue + (zeitraum ? ".zeitraum" : "") }
 
-    /// Texte im Dateinamen, die ein Foto schützen
-    var schutz: [String] {
-        geschuetzt.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }
+    var schutz: Schutz {
+        Schutz(texte: geschuetzt.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty }, favoriten: favoriten)
     }
 
     static var testTresor: Schluesselspeicher?

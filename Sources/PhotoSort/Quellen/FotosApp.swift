@@ -84,7 +84,13 @@ final class FotosApp: Quelle, @unchecked Sendable {
     private func angabe(_ p: PHAsset, _ iso: ISO8601DateFormatter) -> Foto {
         let dateien = PHAssetResource.assetResources(for: p)
         return Foto(id: Self.kurz(p.localIdentifier), name: (dateien.first { $0.type == .photo } ?? dateien.first)?.originalFilename ?? "",
-                    zeit: p.creationDate.map(iso.string) ?? "", breite: p.pixelWidth, hoehe: p.pixelHeight)
+                    zeit: p.creationDate.map(iso.string) ?? "", breite: p.pixelWidth, hoehe: p.pixelHeight, favorit: p.isFavorite ? true : nil)
+    }
+    func favoriten(_ fotos: [Foto]) throws -> Set<String> {
+        guard Self.erlaubnis() == .verbunden else { throw Fehler("PhotoSort darf nicht auf deine Fotos zugreifen.") }
+        var r = Set<String>()
+        PHAsset.fetchAssets(withLocalIdentifiers: fotos.map { Self.lang($0.id) }, options: nil).enumerateObjects { b, _, _ in if b.isFavorite { r.insert(Self.kurz(b.localIdentifier)) } }
+        return r
     }
     /// Aus dem Album genommen heißt hier: weiter in der Mediathek. Findet sich gar nichts, wird beim nächsten Mal wieder gesucht.
     func angaben(_ s: Sicherung) throws -> [Foto]? {

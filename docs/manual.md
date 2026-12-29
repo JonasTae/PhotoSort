@@ -63,6 +63,8 @@ simulated device. Try them with a test album first.
 - **Copies**, such as smaller ones from WhatsApp, are recognized and marked to be rejected.
 - **Protected photos** are always kept and have a thick light orange frame. You choose them with a text in the file name,
   for example your last name, under **Settings**, **Rejected Photos**. Series that only contain such photos are not shown.
+- **Favorites** from the Photos app and from Immich are protected in the same way. Right before anything is removed, PhotoSort
+  checks once more whether you added a heart. You can turn this off under **Settings**, **Rejected Photos**.
 - **Albums you have opened before** are back immediately. Changes made in the meantime are picked up in the background.
 - **Large albums** take a while the first time. The Dock icon shows the progress, and you get a notification if the album is
   ready while you are somewhere else.
@@ -127,6 +129,8 @@ By default, all photos are kept:
 - **Photos app and photo servers**: the photos only leave the album. They stay in your library. In **Piwigo**,
   photos that are in no other album are listed as “Orphans” afterwards. Do not delete them there.
 - **Folders, Synology and QNAP**: the photos go into the subfolder “Rejected”.
+  Files that belong to a photo go with it: the RAW file of the same shot, the video of a Live Photo and edits (XMP and AAE).
+  This also applies to the trash and to deleting. If it is not certain that a file belongs to a photo, it stays where it is.
 - **iPhone and camera**: the photos you keep are copied to a folder on the Mac. Nothing changes on the device.
 - **Lightroom and digiKam**: save your edits to the files first. Afterwards bring in the mark with
   “Read Metadata from File”, in digiKam with “Reread Metadata From Files”. HEIC and PNG are not supported.

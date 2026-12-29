@@ -102,7 +102,17 @@ final class Immich: ServerQuelle, @unchecked Sendable {
         func zahl(_ v: Any?) -> Int? { (v as? NSNumber).map(\.intValue).flatMap { $0 == 0 ? nil : $0 } }
         return Foto(id: id, name: a["originalFileName"] as? String ?? "",
                     zeit: text(x["dateTimeOriginal"]) ?? text(a["localDateTime"]) ?? text(a["fileCreatedAt"]) ?? "",
-                    breite: zahl(a["width"]) ?? zahl(x["exifImageWidth"]), hoehe: zahl(a["height"]) ?? zahl(x["exifImageHeight"]), bytes: zahl(x["fileSizeInByte"]))
+                    breite: zahl(a["width"]) ?? zahl(x["exifImageWidth"]), hoehe: zahl(a["height"]) ?? zahl(x["exifImageHeight"]), bytes: zahl(x["fileSizeInByte"]), favorit: a["isFavorite"] as? Bool == true ? true : nil)
+    }
+    func favoriten(_ fotos: [Foto]) throws -> Set<String> {
+        let r = Kasten(Set<String>()), weg = Kasten<Error?>(nil)
+        PhotoSort.parallel(fotos.map(\.id), 8) { i in
+            if weg.wert != nil { return }
+            do { if (try self.json("GET", "/assets/\(i)") as? [String: Any])?["isFavorite"] as? Bool == true { r.aendere { $0.insert(i) } } }
+            catch let e as HTTPFehler where e.code == 400 || e.code == 404 {} catch { weg.aendere { $0 = error } }       // was es nicht mehr gibt, ist kein Favorit
+        }
+        if let e = weg.wert { throw e }
+        return r.wert
     }
 
     func fotos(_ album: AlbumInfo, alt: [String: Foto], melde: Melde) throws -> [Foto] {

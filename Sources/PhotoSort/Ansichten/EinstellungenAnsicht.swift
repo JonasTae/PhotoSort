@@ -66,6 +66,7 @@ struct AussortierenReiter: View {
     @Environment(Modell.self) private var modell
     @State private var schutz = ""
     var body: some View {
+        @Bindable var modell = modell
         Form {
             Section {
                 if modell.eingerichtete.isEmpty { Text("Noch keine Bildquelle hinzugefügt").foregroundStyle(.secondary) }
@@ -75,6 +76,7 @@ struct AussortierenReiter: View {
                 }
             } header: { Text("Was mit aussortierten Fotos geschieht") } footer: { Text("Das macht der Knopf oben rechts im Album, ohne noch einmal zu fragen. Nur vor dem Papierkorb und dem endgültigen Löschen fragt PhotoSort nach. Mit dem ersten Eintrag jeder Liste bleiben die Fotos erhalten. Nur für Zeiträume in der Fotos-App gibt es allein den Papierkorb.").foregroundStyle(.secondary) }
             Section {
+                Toggle(isOn: $modell.einst.favoriten) { Text("Favoriten schützen"); Text("Was du in der Fotos-App oder in Immich mit einem Herz markiert hast, bleibt immer.") }
                 TextField("Text im Dateinamen", text: $schutz).onSubmit(sichern)
             } header: { Text("Geschützte Fotos") } footer: { Text("Fotos mit diesem Text im Dateinamen bleiben immer. Mehrere Texte trennst du durch Kommas.").foregroundStyle(.secondary) }
         }.formStyle(.grouped).onAppear { schutz = modell.einst.geschuetzt }.onDisappear(perform: sichern)

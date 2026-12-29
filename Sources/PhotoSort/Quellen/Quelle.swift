@@ -139,6 +139,8 @@ struct Ergebnis: Sendable {
     var neu: String?             // neue Kennung, falls sie sich dabei ändert
     var bytes: Int?
     var nach: String?            // merkt sich die Sicherung je Foto: wohin eine Datei kam oder welche Werte vorher galten
+    var begleiter: [String: String]?     // nur bei Ordnern: mitgezogene Dateien, alter Ort -> neuer Ort
+    var rest: [String]?          // Begleitdateien, die sich nicht mitnehmen ließen, mit Grund
 }
 
 typealias Melde = @Sendable (_ schritt: String, _ n: Int, _ gesamt: Int) throws -> Void
@@ -154,6 +156,7 @@ protocol Quelle: AnyObject, Sendable {
     func fotos(_ album: AlbumInfo, alt: [String: Foto], melde: Melde) throws -> [Foto]
     func vorschau(_ foto: Foto, _ album: String) throws -> (Data, endung: String)
     func hinweis(_ fehler: [(name: String, text: String)]) -> String
+    func favoriten(_ fotos: [Foto]) throws -> Set<String>                              // welche davon jetzt gerade Favoriten sind
     func entfernen(_ album: String, _ fotos: [Foto]) throws -> [Ergebnis]              // nur aus dem Album, nie löschen
     func aussortieren(_ album: String, _ fotos: [Foto], _ art: Aktion) throws -> [Ergebnis]     // eine der Arten aus dem Steckbrief
     func zurueckholen(_ s: Sicherung) throws -> Int
@@ -165,6 +168,7 @@ protocol Quelle: AnyObject, Sendable {
 }
 extension Quelle {
     func zaehle(_ z: Zeitraum) -> Int? { nil }
+    func favoriten(_ fotos: [Foto]) throws -> Set<String> { [] }
     func aussortieren(_ album: String, _ fotos: [Foto], _ art: Aktion) throws -> [Ergebnis] {
         guard art == id.info.aktion else { throw Fehler("„\(art.name)“ geht bei \(id.info.name) nicht.") }
         return try entfernen(album, fotos)

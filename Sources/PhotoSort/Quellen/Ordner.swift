@@ -8,11 +8,12 @@ import Network
 /// sie werden nie überschrieben und nur gelöscht, wenn das ausdrücklich gewählt ist. Zurückholen legt sie wieder an ihren alten Platz.
 final class Ordner: Quelle, @unchecked Sendable {
     private static let gedreht = L("Bei JPEG-Dateien ändert sich nur die Angabe zur Ausrichtung in der Datei, die Bildqualität bleibt gleich. Andere Dateien bleiben unverändert und sind nur hier gedreht.")
-    private static let aussortieren = L("Aussortierte Fotos kommen in den Unterordner „Aussortiert“. Gelöscht werden sie nur, wenn du das beim Anwenden ausdrücklich wählst.")
+    private static let mitDabei = L("Das gilt auch für RAW-Dateien, Live-Photo-Videos und Bearbeitungen (XMP und AAE), die zu einem Foto gehören.")
+    private static let aussortieren = L("Aussortierte Fotos kommen in den Unterordner „Aussortiert“. Gelöscht werden sie nur, wenn du das beim Anwenden ausdrücklich wählst.") + " " + mitDabei
     private static let dazu = L("Es kommt als neue Datei neben das ursprüngliche Foto.")
     private static let weitere: [Aktion: String] = [
-        .papierkorb: L("Die Dateien kommen in den Papierkorb deines Mac. Zurückholen kannst du sie nur dort, solange du ihn nicht leerst. Netzlaufwerke haben oft keinen Papierkorb, dann bleiben die Fotos, wo sie sind."),
-        .loeschen: L("Die Dateien werden sofort gelöscht, ohne Umweg über den Papierkorb. Das lässt sich nicht rückgängig machen.")]
+        .papierkorb: L("Die Dateien kommen in den Papierkorb deines Mac. Zurückholen kannst du sie nur dort, solange du ihn nicht leerst. Netzlaufwerke haben oft keinen Papierkorb, dann bleiben die Fotos, wo sie sind.") + " " + mitDabei,
+        .loeschen: L("Die Dateien werden sofort gelöscht, ohne Umweg über den Papierkorb. Das lässt sich nicht rückgängig machen.") + " " + mitDabei]
     /// Austauschbar, damit Tests nichts in den echten Papierkorb legen
     static var inPapierkorb: @Sendable (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
     static let steckbrief = Steckbrief(name: L("Ordner"), symbol: "folder", unter: L("Mac, Netzlaufwerk oder Cloud-Ordner"),
@@ -382,14 +383,17 @@ final class Ordner: Quelle, @unchecked Sendable {
 
     func entfernen(_ album: String, _ fotos: [Foto]) throws -> [Ergebnis] {
         let w = try eintrag(album).pfad; try erreichbar(w)
-        let ungenau = Self.ungenau(w)
+        let ungenau = Self.ungenau(w), suche = Begleitsuche(w, hole)
         return Cloud.mitLaden(true) {
             jedes(fotos) { _, f in
                 let rel = f.pfad ?? ""; var d = try unveraendert(f, w, ungenau)
                 if d.platzhalter { try hole(d); d = try unveraendert(f, w, ungenau) }       // nie den Platzhalter selbst verschieben
                 guard !d.platzhalter else { throw Fehler("ließ sich nicht aus der Cloud laden") }
-                let nach = try Self.verschiebe(d.pfad, "\(w)/\(Self.aussortiert)/\(rel)")
-                return Ergebnis(id: f.id, nach: String(nach.dropFirst(w.count + 1)))
+                let dabei = try suche.finde(f, d, endgueltig: false)
+                let nach = String(try Self.verschiebe(d.pfad, "\(w)/\(Self.aussortiert)/\(rel)").dropFirst(w.count + 1))
+                suche.weg(rel)
+                let (mit, rest) = mitnehmen(dabei, w, suche) { b in String(try Self.verschiebe(b.pfad, "\(w)/\(Self.daneben(b.rel, rel, nach))").dropFirst(w.count + 1)) }
+                return Ergebnis(id: f.id, nach: nach, begleiter: mit.isEmpty ? nil : mit, rest: rest.isEmpty ? nil : rest)
             }
         }
     }
@@ -398,21 +402,105 @@ final class Ordner: Quelle, @unchecked Sendable {
         if art == .ordner { return try entfernen(album, fotos) }
         guard art == .papierkorb || art == .loeschen else { throw Fehler("„\(art.name)“ geht bei Ordnern nicht.") }
         let w = try eintrag(album).pfad; try erreichbar(w)
-        let ungenau = Self.ungenau(w)
+        let ungenau = Self.ungenau(w), suche = Begleitsuche(w, hole)
+        func entferne(_ d: Datei) throws {
+            if art == .loeschen { if unlink(d.pfad) != 0 { throw Cloud.posix(errno) } }     // nur diese eine Datei, nie ein Ordner
+            else {
+                do { try Self.inPapierkorb(URL(fileURLWithPath: d.pfad)) }
+                catch CocoaError.featureUnsupported { throw Fehler("bleibt im Ordner, weil dieses Laufwerk keinen Papierkorb hat") }
+            }
+            if Self.stand(d.pfad) != nil { throw Fehler("ist noch im Ordner") }
+        }
         return Cloud.mitLaden(true) {
             jedes(fotos) { _, f in
                 var d = try unveraendert(f, w, ungenau)
                 if d.platzhalter { try hole(d); d = try unveraendert(f, w, ungenau) }
                 guard !d.platzhalter else { throw Fehler("ließ sich nicht aus der Cloud laden") }
-                if art == .loeschen { if unlink(d.pfad) != 0 { throw Cloud.posix(errno) } }     // nur diese eine Datei, nie ein Ordner
-                else {
-                    do { try Self.inPapierkorb(URL(fileURLWithPath: d.pfad)) }
-                    catch CocoaError.featureUnsupported { throw Fehler("bleibt im Ordner, weil dieses Laufwerk keinen Papierkorb hat") }
-                }
-                if Self.stand(d.pfad) != nil { throw Fehler("ist noch im Ordner") }
-                return Ergebnis(id: f.id)
+                let dabei = try suche.finde(f, d, endgueltig: art == .loeschen)
+                try entferne(d); suche.weg(d.rel)
+                let (_, rest) = mitnehmen(dabei, w, suche) { b in try entferne(b); return "" }
+                return Ergebnis(id: f.id, rest: rest.isEmpty ? nil : rest)
             }
         }
+    }
+
+    // MARK: Begleitdateien
+
+    /// Findet Dateien, die mit einem Foto umziehen: RAW derselben Aufnahme, das Video eines Live Photos und Bearbeitungen (XMP und AAE).
+    /// Ein gleicher Name allein genügt nicht, denn hier wird auch gelöscht. Im Zweifel bleibt eine Datei liegen.
+    private final class Begleitsuche {
+        private static let raws: Set = ["cr2", "cr3", "crw", "nef", "nrw", "arw", "sr2", "srf", "raf", "orf", "ori", "rw2", "rwl", "pef", "srw", "3fr", "fff", "iiq", "erf", "dcr", "mos", "mrw", "dng"]
+        private static let videos: Set = ["mov", "mp4"], angaben: Set = ["xmp", "aae"]
+        private let w: String
+        private var inhalt: [String: Set<String>] = [:]                 // je Ordner nur einmal lesen, Netzlaufwerke sind langsam
+        private let hole: (Datei) throws -> Void
+        init(_ w: String, _ hole: @escaping (Datei) throws -> Void) { self.w = w; self.hole = hole }
+
+        private static func endung(_ n: String) -> String { (n as NSString).pathExtension.lowercased() }
+        private static func stamm(_ n: String) -> String { (n as NSString).deletingPathExtension }
+        private func namen(_ ort: String) throws -> Set<String> {
+            if let n = inhalt[ort] { return n }
+            let n = Set(try FileManager.default.contentsOfDirectory(atPath: ort.isEmpty ? w : w + "/" + ort).compactMap { n -> String? in
+                if !n.hasPrefix(".") { return n }
+                return n.hasSuffix(".icloud") && n.count > 8 ? String(n.dropFirst().dropLast(7)) : nil
+            })
+            inhalt[ort] = n; return n
+        }
+        /// Muss nach jedem Verschieben oder Löschen kommen: Ist das letzte Foto dieses Namens weg, gehen die Begleiter mit
+        func weg(_ rel: String) { let r = rel as NSString; inhalt[r.deletingLastPathComponent]?.remove(r.lastPathComponent) }
+
+        func finde(_ f: Foto, _ d: Datei, endgueltig: Bool) throws -> [Datei] {
+            let r = d.rel as NSString, ort = r.deletingLastPathComponent, name = r.lastPathComponent, s = Self.stamm(name), alle = try namen(ort)
+            func dateien(_ n: [String]) -> [Datei] {
+                n.sorted().compactMap { n in
+                    guard let b = try? Ordner.datei(w, ort.isEmpty ? n : ort + "/" + n) else { return nil }
+                    return b.platzhalter || Ordner.stand(b.pfad).map { $0.st_mode & S_IFMT == S_IFREG } == true ? b : nil
+                }
+            }
+            func angabenZu(_ n: String) -> [String] { alle.filter { Self.endung($0) == "xmp" && Self.stamm($0) == n } }       // bild.jpg.xmp gehört nur zu bild.jpg
+            let eigene = dateien(angabenZu(name)), gleiche = alle.filter { $0 != name && Self.stamm($0) == s }
+            // Teilt sich noch ein anderes Foto den Namen, gehört ihm vielleicht der Rest
+            if gleiche.contains(where: { Ordner.endungen.contains(Self.endung($0)) }) { return eigene }
+            let raws = dateien(gleiche.filter { Self.raws.contains(Self.endung($0)) }), videos = dateien(gleiche.filter { Self.videos.contains(Self.endung($0)) })
+            let mit = raws.filter { gleicheAufnahme(f, $0, endgueltig) } + videos.filter { liveVideo(d, $0, endgueltig) }
+            // Bearbeitungen gehen nur mit, wenn sie zu nichts gehören können, was hier bleibt
+            let rand = mit.count == raws.count + videos.count ? dateien(gleiche.filter { Self.angaben.contains(Self.endung($0)) }) : []
+            return eigene + mit + mit.flatMap { dateien(angabenZu(($0.rel as NSString).lastPathComponent)) } + rand
+        }
+
+        /// Was nur online liegt, müsste zum Prüfen geladen werden. Lässt es sich zurückholen, genügt dort der Name.
+        private func gleicheAufnahme(_ f: Foto, _ raw: Datei, _ endgueltig: Bool) -> Bool {
+            if raw.online { if !endgueltig { return true }; if (try? hole(raw)) == nil { return false } }
+            // Beide Zeiten ohne Zone, weil sie oft nur in einer der Dateien steht
+            guard let a = Zeit.lies(String(f.zeit.prefix(19))), let b = Bilddatei.lies(URL(fileURLWithPath: raw.pfad)).zeit.flatMap({ Zeit.lies(String($0.prefix(19))) }) else { return false }
+            return abs(a.timeIntervalSince(b)) <= 5
+        }
+        /// Foto und Video eines Live Photos tragen dieselbe Kennung. Im Video steht sie als lesbarer Text.
+        private func liveVideo(_ foto: Datei, _ video: Datei, _ endgueltig: Bool) -> Bool {
+            if foto.online || video.online {
+                if !endgueltig { return true }
+                for d in [foto, video] { if (try? hole(d)) == nil { return false } }
+            }
+            guard let k = Bilddatei.liveKennung(URL(fileURLWithPath: foto.pfad)), let s = Ordner.stand(video.pfad), s.st_size < 200 << 20,
+                  let v = try? Data(contentsOf: URL(fileURLWithPath: video.pfad)) else { return false }
+            return v.range(of: Data(k.utf8)) != nil
+        }
+    }
+    /// Der Ort neben einem umgezogenen Foto, mit demselben Namen wie dieses. Alle Orte gelten innerhalb des Ordners.
+    private static func daneben(_ begleiter: String, _ foto: String, _ neu: String) -> String {
+        (neu as NSString).deletingPathExtension + begleiter.dropFirst((foto as NSString).deletingPathExtension.count)
+    }
+    /// Das Foto selbst ist schon weg. Was jetzt nicht klappt, macht es nicht rückgängig, sondern wird nur gemeldet.
+    private func mitnehmen(_ dateien: [Datei], _ w: String, _ suche: Begleitsuche, _ f: (Datei) throws -> String) -> ([String: String], rest: [String]) {
+        var mit: [String: String] = [:], rest: [String] = []
+        for var d in dateien {
+            do {
+                if d.platzhalter { try hole(d); d = try Self.datei(w, d.rel) ?? d }
+                guard !d.platzhalter else { throw Fehler("ließ sich nicht aus der Cloud laden") }
+                mit[d.rel] = try f(d); suche.weg(d.rel)
+            } catch { rest.append("\((d.rel as NSString).lastPathComponent) \(Cloud.kurz(error))") }
+        }
+        return (mit, rest)
     }
 
     // MARK: Neue Fotos
@@ -448,19 +536,25 @@ final class Ordner: Quelle, @unchecked Sendable {
         for fid in s.entfernt {
             guard let rel = s.pfade?[fid] else { continue }
             let jetzt = s.verschoben?[fid] ?? "Aussortiert/\(rel)"       // alte Sicherungen ohne Angabe kennen nur den deutschen Namen
+            let mit = (s.begleiter?[fid] ?? [:]).sorted { $0.key < $1.key }; var dran = jetzt
             do {
                 try Cloud.mitLaden(true) {
-                    guard let d = try Self.datei(w, jetzt) else { return }      // schon zurückgeholt oder von Hand weggeräumt
-                    if d.platzhalter { try hole(d) }
-                    if Self.stand(d.pfad) == nil { throw Fehler("ließ sich nicht aus der Cloud laden") }
-                    _ = try Self.verschiebe(d.pfad, w + "/" + rel); n += 1
+                    func zurueck(_ von: String, _ nach: String) throws -> String? {
+                        dran = von
+                        guard let d = try Self.datei(w, von) else { return nil }        // schon zurückgeholt oder von Hand weggeräumt
+                        if d.platzhalter { try hole(d) }
+                        if Self.stand(d.pfad) == nil { throw Fehler("ließ sich nicht aus der Cloud laden") }
+                        return String(try Self.verschiebe(d.pfad, w + "/" + nach).dropFirst(w.count + 1))
+                    }
+                    let da = try zurueck(jetzt, rel); if da != nil { n += 1 }
+                    for (alt, hier) in mit { _ = try zurueck(hier, Self.daneben(alt, rel, da ?? rel)) }
                 }
                 Cloud.mitLaden(false) {
                     var o = (w + "/" + jetzt as NSString).deletingLastPathComponent       // leere Ordner in "Aussortiert" aufräumen
                     while o.count > w.count, rmdir(o) == 0 { o = (o as NSString).deletingLastPathComponent }
                 }
             } catch {
-                fehler.append("\((jetzt as NSString).lastPathComponent) \(Cloud.kurz(error))")
+                fehler.append("\((dran as NSString).lastPathComponent) \(Cloud.kurz(error))")
                 if Cloud.leitung.contains(Cloud.code(error)) { break }
             }
         }

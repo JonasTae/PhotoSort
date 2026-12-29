@@ -211,6 +211,66 @@ extension Alle { @Suite final class OrdnerTests {
         #expect(inhalt(w)["IMG_0001.jpg"] == Data("neu".utf8) && inhalt(w)["IMG_0001 (2).jpg"] == original)
     }
 
+    // MARK: Begleitdateien
+
+    private func bild(_ n: String, _ zeit: String = "2025:07:10 09:12:00", typ: UTType = .jpeg, live: String? = nil) throws {
+        let z = CGImageDestinationCreateWithURL(w.appendingPathComponent(n) as CFURL, typ.identifier as CFString, 1, nil)!
+        var e: [CFString: Any] = [kCGImagePropertyExifDictionary: [kCGImagePropertyExifDateTimeOriginal: zeit]]
+        if let live { e[kCGImagePropertyMakerAppleDictionary] = ["17": live] }
+        CGImageDestinationAddImage(z, Testbilder.bild(szene: 1, variante: 0, breite: 300, hoehe: 200).0, e as CFDictionary); #expect(CGImageDestinationFinalize(z))
+    }
+    private func text(_ n: String, _ s: String = "x") throws { try Data(s.utf8).write(to: w.appendingPathComponent(n)) }
+    private func alle() -> Set<String> { Set(inhalt(w).keys) }
+    private func raus(_ q: Ordner, _ a: AlbumInfo, _ namen: [String], _ art: Aktion = .ordner) throws -> [Ergebnis] {
+        let f = try q.fotos(a, alt: [:], melde: still); return try q.aussortieren(a.id, namen.map { n in f.first { $0.name == n }! }, art)
+    }
+    private let kennung = "0A1B2C3D-1111-2222-3333-444455556666"
+
+    @Test func begleiterZiehenMitUndZurueck() throws {
+        try bild("a.jpg"); try bild("a.DNG", "2025:07:10 09:12:02", typ: .tiff); try text("a.xmp"); try text("a.jpg.xmp"); try text("a.DNG.xmp"); try text("ab.xmp"); try text("a.txt")
+        try bild("b.jpg", live: kennung); try text("b.MOV", "moov\(kennung)ende"); try text("b.AAE")
+        try FileManager.default.createDirectory(at: w.appendingPathComponent("Aussortiert"), withIntermediateDirectories: true); try text("Aussortiert/b.jpg", "alt")
+        let vorher = inhalt(w), (q, a) = quelle(), b = try Ablauf.abgleichen(q, a, still), f = try b.album()!.fotos
+        #expect(f.map(\.name) == ["a.jpg", "b.jpg"])
+        let r = try Ablauf.anwenden(q, b, Set(f.map(\.id)), schutz: []); #expect(r.entfernt == 2 && r.fehler.isEmpty && r.rest.isEmpty)
+        // Alles neben dem Foto, auch unter dessen neuem Namen
+        #expect(alle() == Set(["ab.xmp", "a.txt"]).union(["a.jpg", "a.DNG", "a.xmp", "a.jpg.xmp", "a.DNG.xmp", "b.jpg", "b (2).jpg", "b (2).MOV", "b (2).AAE"].map { "Aussortiert/" + $0 }))
+        // Einzeln zurück, dann der Rest auf einmal
+        let e = try Ablauf.zurueckholen(q, b, nur: [f[1].id]); #expect(e.da == [f[1].id] && e.fehler == nil && alle().isSuperset(of: ["b.jpg", "b.MOV", "b.AAE", "Aussortiert/a.DNG"]))
+        #expect(try Ablauf.zurueckholen(q, b, b.offeneSicherungen()[0]) == 1 && inhalt(w) == vorher)
+    }
+    /// Ein gleicher Name allein genügt nicht
+    @Test(arguments: [Aktion.ordner, .loeschen]) func fremdesBleibtLiegen(art: Aktion) throws {
+        try bild("a.jpg"); try bild("a.dng", "2025:07:10 09:13:00", typ: .tiff); try text("a.xmp")              // andere Aufnahme, vielleicht deren Bearbeitung
+        try bild("b.jpg", live: kennung); try text("b.mov", "anderes Video")
+        try bild("c.jpg"); try text("c.mov", kennung)                                                           // Foto ohne Kennung
+        try bild("d.jpg"); try text("d.dng", "kaputt")
+        try bild("e.jpg"); try FileManager.default.createDirectory(at: w.appendingPathComponent("e.xmp"), withIntermediateDirectories: true); try text("e.xmp/drin")
+        let (q, a) = quelle(), r = try raus(q, a, ["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg"], art)
+        #expect(r.allSatisfy { $0.fehler == nil && $0.rest == nil && $0.begleiter == nil })
+        #expect(Set(alle().filter { !$0.hasPrefix("Aussortiert") }) == ["a.dng", "a.xmp", "b.mov", "c.mov", "d.dng", "e.xmp/drin"])
+    }
+    /// Teilen sich zwei Fotos den Namen, gehen die Begleiter erst mit dem letzten
+    @Test func zweiFotosEinName() throws {
+        try bild("a.jpg"); try bild("a.png", typ: .png); try bild("a.dng", typ: .tiff); try text("a.xmp"); try text("a.jpg.xmp")
+        let (q, a) = quelle()
+        _ = try raus(q, a, ["a.jpg"], .loeschen); #expect(alle() == ["a.png", "a.dng", "a.xmp"])
+        try bild("a.jpg"); _ = try raus(q, a, ["a.jpg", "a.png"], .loeschen); #expect(alle().filter { !$0.hasSuffix(".dng") }.isEmpty)
+    }
+    @Test func begleiterMitFehlerUndAusDerCloud() throws {
+        let echt = Ordner.inPapierkorb; defer { Ordner.inPapierkorb = echt }
+        Ordner.inPapierkorb = { if $0.pathExtension == "xmp" { throw Cloud.posix(EACCES) }; try FileManager.default.removeItem(at: $0) }
+        try bild("a.jpg"); try bild("a.dng", typ: .tiff); try text("a.xmp"); let (q, a) = quelle()
+        let r = try raus(q, a, ["a.jpg"], .papierkorb); #expect(r[0].fehler == nil && r[0].rest == ["a.xmp ist schreibgeschützt"] && alle() == ["a.xmp"])
+        // Verschieben lädt nichts, vor dem Löschen wird geprüft, und ohne Internet bleibt die Datei
+        try bild("b.jpg"); try bild("b.dng", typ: .tiff); try wolke.auslagern(w.appendingPathComponent("b.dng"))
+        _ = try raus(q, a, ["b.jpg"]); #expect(alle().isSuperset(of: ["Aussortiert/b.jpg", "Aussortiert/b.dng"]) && wolke.geladen.wert.isEmpty)
+        try bild("c.jpg"); try bild("c.dng", typ: .tiff); try wolke.auslagern(w.appendingPathComponent("c.dng"))
+        try bild("d.jpg"); try bild("d.dng", typ: .tiff); try wolke.auslagern(w.appendingPathComponent("d.dng"))
+        wolke.nurFuer.aendere { $0 = "d.dng" }; wolke.fehler.aendere { $0 = CocoaError(.fileReadUnknown) as NSError }
+        _ = try raus(q, a, ["c.jpg", "d.jpg"], .loeschen); #expect(Set(alle().filter { !$0.hasPrefix("Aussortiert") }) == ["a.xmp", "d.dng"])
+    }
+
     @Test func getrenntesLaufwerk() throws {
         try Testbilder.ordner(w, serien: [2], einzelne: 0)
         let (q, a) = quelle(), f = try q.fotos(a, alt: [:], melde: still); try FileManager.default.moveItem(at: w, to: ort.appendingPathComponent("weg"))

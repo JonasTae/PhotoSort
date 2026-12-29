@@ -117,7 +117,7 @@ enum Filter: String, CaseIterable, Identifiable {
         if alt.schutz != einst.schutz {
             let s = einst.schutz
             var neu = alleBilder
-            for i in neu.indices where !neu[i].entfernt { let n = neu[i].foto.name.lowercased(); neu[i].geschuetzt = s.contains { n.contains($0) } }
+            for i in neu.indices where !neu[i].entfernt { neu[i].geschuetzt = s.gilt(neu[i].foto) }
             alleBilder = neu
             rechnen()
         }
@@ -651,7 +651,9 @@ enum Filter: String, CaseIterable, Identifiable {
     func wiederholen() { schritt(\.zukunft, \.verlauf, zurueck: false) }
 
     func umschalten(_ p: Bild) {
-        if p.geschuetzt { return hinweisen(L("Geschützte Fotos bleiben immer und lassen sich nicht abwählen.")) }
+        if p.geschuetzt {
+            return hinweisen(einst.favoriten && p.foto.favorit == true ? L("Favoriten bleiben immer. Ändern kannst du das in den Einstellungen unter „Aussortieren“.") : L("Geschützte Fotos bleiben immer und lassen sich nicht abwählen."), 5)
+        }
         if p.entfernt, !darfAendern { return hinweisen(L("Dieses Album lässt sich gerade nicht ändern.")) }
         aendere([p.id: Entscheidung(keep: !behalten(p), done: p.entfernt || bestaetigt(p))])
     }
@@ -769,8 +771,10 @@ enum Filter: String, CaseIterable, Identifiable {
             frueher.formUnion(alleSerien.filter { istFertig($0) && $0.fotos.contains { ids.contains($0.id) } }.flatMap(\.da).map(\.id).filter { !ids.contains($0) })
             try await zeigen(b, begleiter: hier); albenHolen(q.id)
             let wie = switch a { case .ordner: L("nach „Aussortiert“ verschoben"); case .markieren: L("als abgelehnt markiert"); case .archiv: L("archiviert"); case .papierkorb: L("in den Papierkorb gelegt"); case .loeschen: L("endgültig gelöscht"); default: L("aus dem Album entfernt") }
-            if r.fehler.isEmpty { hinweisen("\(anzahl(r.entfernt, "Foto", "Fotos")) \(wie). \(Self.einstellbar)", 6) }
-            else { frage = Rueckfrage(titel: L("\(r.entfernt) von \(r.entfernt + r.fehler.count) Fotos \(wie)"), text: L("Bei den übrigen hat es nicht geklappt: ") + r.fehler.prefix(5).map { "\($0.0) \($0.1)" }.joined(separator: ", ") + (r.fehler.count > 5 ? " …" : ""), knopf: "OK", nurInfo: true) }
+            let rest = r.rest.isEmpty ? "" : L("Diese Begleitdateien ließen sich nicht mitnehmen: ") + r.rest.prefix(5).joined(separator: ", ") + (r.rest.count > 5 ? " …" : "")
+            if r.fehler.isEmpty, rest.isEmpty { hinweisen("\(anzahl(r.entfernt, "Foto", "Fotos")) \(wie). \(Self.einstellbar)", 6) }
+            else if r.fehler.isEmpty { frage = Rueckfrage(titel: "\(anzahl(r.entfernt, "Foto", "Fotos")) \(wie)", text: rest, knopf: "OK", nurInfo: true) }
+            else { frage = Rueckfrage(titel: L("\(r.entfernt) von \(r.entfernt + r.fehler.count) Fotos \(wie)"), text: L("Bei den übrigen hat es nicht geklappt: ") + r.fehler.prefix(5).map { "\($0.0) \($0.1)" }.joined(separator: ", ") + (r.fehler.count > 5 ? " …" : "") + (rest.isEmpty ? "" : "\n\n" + rest), knopf: "OK", nurInfo: true) }
         }
     }
     /// Alles außer den aussortierten Fotos, in einen Ordner auf dem Mac

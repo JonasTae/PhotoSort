@@ -81,13 +81,26 @@ enum Ablauf {
 
     /// Nimmt Fotos aus dem Album oder macht mit ihnen, was `art` sagt. Vorher entsteht eine Sicherung, damit sie sich zurückholen lassen.
     /// Geht das bei dieser Art nicht, bleibt die Datei als Protokoll und endet auf .papierkorb oder .loeschen.
-    static func anwenden(_ quelle: Quelle, _ b: Bereich, _ ids: Set<String>, schutz: [String], art gewaehlt: Aktion? = nil) throws -> (entfernt: Int, fehler: [(String, String)]) {
+    static func anwenden(_ quelle: Quelle, _ b: Bereich, _ ids: Set<String>, schutz: Schutz, art gewaehlt: Aktion? = nil) throws -> (entfernt: Int, fehler: [(String, String)], rest: [String]) {
         guard var album = try b.album() else { throw Fehler("Das Album ist nicht mehr da.") }
         guard album.aenderbar else { throw Fehler("Aus diesem Album kann PhotoSort nichts entfernen.") }
-        let raus = album.fotos.filter { f in ids.contains(f.id) && !schutz.contains { f.name.lowercased().contains($0) } }
-        if raus.isEmpty { return (0, []) }
+        var raus = album.fotos.filter { ids.contains($0.id) && !schutz.gilt($0) }
+        if raus.isEmpty { return (0, [], []) }
         let standard = quelle.id.info.aktion ?? .album, art = gewaehlt ?? quelle.id.info(fuer: b.id).aktion ?? standard
         guard quelle.id.info(fuer: b.id).arten.contains(art) else { throw Fehler("„\(art.name)“ geht bei \(quelle.id.info.name) nicht.") }
+        // Das Herz kann nach dem letzten Abgleich dazugekommen sein. Lässt es sich nicht prüfen, ändert sich nichts.
+        var bleibt: [(String, String)] = []
+        if schutz.favoriten {
+            let neu: Set<String>
+            do { neu = try quelle.favoriten(raus) } catch { throw Unveraendert(text: L("PhotoSort konnte nicht prüfen, welche Fotos Favoriten sind. Es wurde nichts verändert. \(meldung(error))")) }
+            if !neu.isEmpty {
+                bleibt = raus.filter { neu.contains($0.id) }.map { ($0.name, L("ist ein Favorit und bleibt")) }
+                raus.removeAll { neu.contains($0.id) }
+                for i in album.fotos.indices where neu.contains(album.fotos[i].id) { album.fotos[i].favorit = true }
+                try b.speichere(album: album)
+                if raus.isEmpty { return (0, bleibt, []) }
+            }
+        }
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd_HH-mm-ss"
         // Je Sekunde nur eine, auch wenn die frühere schon zurückgeholt ist und anders endet
         let schon = Set(((try? FileManager.default.contentsOfDirectory(atPath: b.sicherungen.path)) ?? []).map { ($0 as NSString).deletingPathExtension })
@@ -116,11 +129,12 @@ enum Ablauf {
         if s.entfernt.isEmpty { try? FileManager.default.removeItem(at: ziel) } else {
             let weg = Set(s.entfernt); s.fotos = raus.filter { weg.contains($0.id) }
             if r.contains(where: { $0.nach != nil }) { s.verschoben = Dictionary(r.compactMap { e in e.nach.map { (e.id, $0) } }, uniquingKeysWith: { a, _ in a }) }
+            if r.contains(where: { $0.begleiter != nil }) { s.begleiter = Dictionary(r.compactMap { e in e.begleiter.map { (e.id, $0) } }, uniquingKeysWith: { a, _ in a }) }
             try JSONDatei.schreibe(s, ziel)
         }
         album.fotos.removeAll { ok.contains($0.id) }
         try b.speichere(album: album)
-        return (ok.count, r.compactMap { e in e.fehler.map { (namen[e.id] ?? "", $0) } })
+        return (ok.count, r.compactMap { e in e.fehler.map { (namen[e.id] ?? "", $0) } } + bleibt, r.flatMap { $0.rest ?? [] })
     }
 
     static func zurueckholen(_ quelle: Quelle, _ b: Bereich, _ datei: URL) throws -> Int {
@@ -175,7 +189,7 @@ enum Ablauf {
         try ueberallSo(b, Array(da), Entscheidung(keep: true, done: true))
         try b.speichere(entscheidungen: e)
         let fehlt = ids.subtracting(erledigt).count
-        return (da.union(erledigt), fehlt == 0 ? nil : grund ?? L("\(anzahl(fehlt, "Foto gibt", "Fotos gibt")) es \(quelle.id.info.wo.prefix(1).lowercased() + quelle.id.info.wo.dropFirst()) vielleicht nicht mehr."))
+        return (da.union(erledigt), fehlt == 0 ? (quelle.id.info.ordner ? grund : nil) : grund ?? L("\(anzahl(fehlt, "Foto gibt", "Fotos gibt")) es \(quelle.id.info.wo.prefix(1).lowercased() + quelle.id.info.wo.dropFirst()) vielleicht nicht mehr."))
     }
 
     static func originaleDrehen(_ quelle: Quelle, _ b: Bereich, _ melde: Melde) throws -> (gedreht: Int, offen: [String]) {

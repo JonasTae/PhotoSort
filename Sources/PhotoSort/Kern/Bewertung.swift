@@ -181,7 +181,7 @@ enum Kopien {
 
 // MARK: Bilder eines Albums zusammenstellen
 
-func bilderLaden(_ bereich: Bereich, _ album: AlbumDatei, _ analyse: [String: Bildanalyse], schutz: [String]) -> [Bild] {
+func bilderLaden(_ bereich: Bereich, _ album: AlbumDatei, _ analyse: [String: Bildanalyse], schutz: Schutz) -> [Bild] {
     let da = Set(album.fotos.map(\.id)), eigene = (try? bereich.eigene()) ?? [:]
     var bilder: [Bild] = (album.fotos + bereich.entfernte(ohne: da)).compactMap { f in
         guard let datei = bereich.bild(f.id) else { return nil }
@@ -192,9 +192,8 @@ func bilderLaden(_ bereich: Bereich, _ album: AlbumDatei, _ analyse: [String: Bi
         b.dreh = grad
         b.datum = Zeit.lies(f.zeit)
         b.eigene = (eigene[f.id] ?? []).map { $0.gesicht(bei: grad) }.sorted { $0.person! < $1.person! }
-        let name = f.name.lowercased()
         b.entfernt = !da.contains(f.id)
-        b.geschuetzt = !b.entfernt && schutz.contains { name.contains($0) }
+        b.geschuetzt = !b.entfernt && schutz.gilt(f)
         if let a {
             (b.breite, b.hoehe, b.schaerfe, b.abgeschnitten, b.gesichter, b.merkmale) = (a.width, a.height, a.sharp, a.clipped, a.faces, a.fp.map(gerundet))
             b.helligkeit = a.ok ? a.brightness : nil

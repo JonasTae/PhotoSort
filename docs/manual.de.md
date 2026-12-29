@@ -63,6 +63,8 @@ nachgespielten Gerät. Probiere sie zuerst mit einem Testalbum aus.
 - **Geschützte Fotos** bleiben immer und haben einen dicken hellorangen Rand. Welche das sind, bestimmst du mit einem Text
   im Dateinamen, zum Beispiel deinem Nachnamen, unter **Einstellungen**, **Aussortieren**. Serien nur aus solchen Fotos
   erscheinen nicht.
+- **Favoriten** aus der Fotos-App und aus Immich sind ebenso geschützt. Direkt vor dem Aussortieren prüft PhotoSort noch einmal,
+  ob ein Herz dazugekommen ist. Abschalten lässt sich das unter **Einstellungen**, **Aussortieren**.
 - **Schon geöffnete Alben** sind sofort wieder da. Was sich inzwischen geändert hat, holt die App im Hintergrund nach.
 - **Große Alben** brauchen beim ersten Mal etwas Zeit. Den Fortschritt siehst du auch am Symbol im Dock, und ist das Album
   fertig, während du woanders bist, bekommst du eine Mitteilung.
@@ -128,6 +130,8 @@ Beim Standard bleiben alle Fotos erhalten:
 - **Fotos-App und Fotoserver**: Die Fotos verlassen nur das Album. In deiner Bibliothek bleiben sie. Bei **Piwigo**
   stehen Fotos ohne weiteres Album danach unter „Verwaiste Dateien“. Lösche sie dort nicht.
 - **Ordner, Synology und QNAP**: Die Fotos kommen in den Unterordner „Aussortiert“.
+  Was zum Foto gehört, geht mit: die RAW-Datei derselben Aufnahme, das Video eines Live Photos und Bearbeitungen (XMP und AAE).
+  Das gilt auch für den Papierkorb und das Löschen. Ist nicht sicher, ob eine Datei dazugehört, bleibt sie liegen.
 - **iPhone und Kamera**: Die behaltenen Fotos werden in einen Ordner auf dem Mac kopiert. Auf dem Gerät ändert sich nichts.
 - **Lightroom und digiKam**: Sichere vorher deine Bearbeitungen in den Dateien. Danach holst du die Markierung mit
   „Metadaten aus Datei lesen“ herein, in digiKam mit „Metadaten aus Dateien neu einlesen“. HEIC und PNG gehen nicht.

@@ -123,7 +123,7 @@ extension Alle { @Suite @MainActor final class Ablaeufe {
     }
 
     /// Spielt ein Immich nach
-    private final class Immichlage { var archiv = Set<String>(), papierkorb = Set<String>(), weg = Set<String>(), fremd = Set<String>(), mitPapierkorb = true, alt = false, patch = false }
+    private final class Immichlage { var herz = Set<String>(), archiv = Set<String>(), papierkorb = Set<String>(), weg = Set<String>(), fremd = Set<String>(), mitPapierkorb = true, alt = false, patch = false }
     private func immich(_ o: URL, _ lage: Immichlage = Immichlage()) throws -> Testserver {
         try Testbilder.ordner(o, serien: [3, 3])
         let namen = try FileManager.default.contentsOfDirectory(atPath: o.path).sorted(), alle = Dictionary(uniqueKeysWithValues: namen.enumerated().map { ("a-\($0)", $1) })
@@ -131,7 +131,7 @@ extension Alle { @Suite @MainActor final class Ablaeufe {
         return try Testserver { a in
             if a.kopf["x-api-key"] != "test" { return .json(["message": "Invalid API key"], 401) }
             let p = String(a.pfad.dropFirst(4)), t = p.split(separator: "/").map(String.init)
-            func foto(_ i: String) -> [String: Any] { let d = Bilddatei.lies(o.appendingPathComponent(alle[i]!)); return ["id": i, "type": "IMAGE", "originalFileName": alle[i]!, "localDateTime": d.zeit! + ".000Z", "exifInfo": ["fileSizeInByte": 1000]] }
+            func foto(_ i: String) -> [String: Any] { let d = Bilddatei.lies(o.appendingPathComponent(alle[i]!)); return ["id": i, "type": "IMAGE", "originalFileName": alle[i]!, "isFavorite": lage.herz.contains(i), "localDateTime": d.zeit! + ".000Z", "exifInfo": ["fileSizeInByte": 1000]] }
             switch (a.methode, p) {
             case ("GET", "/albums"): return .json(a.abfrage.isEmpty ? [["id": "alb-1", "albumName": "Test", "assetCount": drin.count, "albumThumbnailAssetId": "a-0"]] : [])
             case ("GET", "/albums/alb-1"): return .json(["id": "alb-1", "assetCount": drin.subtracting(lage.papierkorb).subtracting(lage.weg).count, "assets": []])
@@ -318,6 +318,42 @@ extension Alle { @Suite @MainActor final class Ablaeufe {
         #expect(vorher.filter { $0.contains("Muster") }.isSubset(of: namen(o)))
     }
 
+    /// Favoriten bleiben immer, auch wenn das Herz erst nach dem Öffnen dazukam, und lassen sich freigeben
+    @Test func favoritenBleiben() async throws {
+        let q = FalscheFotos(); try q.fuelle(ort.appendingPathComponent("mediathek"))
+        let m = modell(q); try await warte("Alben") { m.alben[.apple]?.count == 2 }
+        m.einst.setze(.apple, .papierkorb)
+        q.herz = [q.alle[1].id]
+        m.oeffnen(m.alben[.apple]!.first { $0.name == "Urlaub" }!); try await warte("öffnen") { m.job == nil }
+        let s = m.serie!, fest = s.fotos.first { $0.id == q.alle[1].id }!, frei = s.fotos.filter { $0.id != fest.id }
+        #expect(fest.geschuetzt && frei.count == 2 && !frei.contains { $0.geschuetzt })
+        m.umschalten(fest); #expect(m.behalten(fest) && m.hinweis?.text.contains("Favoriten") == true)
+        for p in frei where m.behalten(p) { m.umschalten(p) }
+        m.zeige(s); m.fertigWeiter(); #expect(Set(m.raus.map(\.id)) == Set(frei.map(\.id)))
+        // Lässt sich nicht nachsehen, ändert sich nichts
+        q.herzKaputt = true; m.anwenden(); m.frage!.ja(); m.frage = nil; try await warte("kaputt") { m.arbeitet == nil }
+        #expect(m.frage?.text.contains("nichts verändert") == true && q.geloescht.isEmpty && m.raus.count == 2 && m.bereich!.offeneSicherungen().isEmpty); m.frage = nil; q.herzKaputt = false
+        // Ein Herz, das seit dem Öffnen dazugekommen ist
+        q.herz.insert(frei[0].id); m.anwenden(); m.frage!.ja(); m.frage = nil; try await warte("anwenden") { m.arbeitet == nil }
+        #expect(q.geloescht == [frei[1].id] && m.frage?.text.contains("ist ein Favorit und bleibt") == true && m.bild(frei[0].id)?.geschuetzt == true && m.raus.isEmpty); m.frage = nil
+        // Abgeschaltet gilt wieder die eigene Entscheidung, auch nach dem Speichern
+        m.einst.favoriten = false; #expect(m.raus.map(\.id) == [frei[0].id] && m.bild(fest.id)?.geschuetzt == false)
+        m.allesSichern(); #expect(try EinstellungenDatei.lies().favoriten == false)
+        m.anwenden(); m.frage!.ja(); m.frage = nil; try await warte("noch einmal") { m.arbeitet == nil }
+        #expect(m.frage == nil && Set(q.geloescht) == Set(frei.map(\.id)))
+    }
+    @Test func favoritenInImmich() async throws {
+        let lage = Immichlage(), m = modell(), s = try immich(ort.appendingPathComponent("immich"), lage)
+        lage.herz = ["a-1"]
+        try await m.verbinden(.immich, Zugang(url: s.adresse, schluessel: "test")); try await warte("Alben") { m.alben[.immich]?.isEmpty == false }
+        m.oeffnen(Zeitraum(.immich, von: tag("2025-07-10"), bis: tag("2025-07-31")).album()); try await warte("öffnen") { m.job == nil }
+        #expect(m.bild("a-1")?.geschuetzt == true && m.bilder.filter(\.geschuetzt).count == 1)
+        let r = m.serie!; for i in ["a-0", "a-2"] { if m.behalten(m.bild(i)!) { m.umschalten(m.bild(i)!) } }
+        m.zeige(r); m.fertigWeiter(); #expect(Set(m.raus.map(\.id)) == ["a-0", "a-2"])
+        lage.herz.insert("a-2"); m.anwenden(); try await warte("archivieren") { m.arbeitet == nil }
+        #expect(lage.archiv == ["a-0"] && m.frage?.text.contains("Favorit") == true && m.bild("a-2")?.geschuetzt == true)
+    }
+
     /// In der Seitenleiste steht nur, was eingerichtet ist
     @Test func quellenHinzufuegen() async throws {
         let m = modell(); #expect(m.eingerichtete == [.apple])
@@ -369,6 +405,8 @@ private func realerPfad(_ u: URL) -> String { let p = realpath(u.path, nil)!; de
 final class FalscheFotos: Quelle, @unchecked Sendable {
     let id = QuellenID.apple, parallel = 4
     var ordner: URL?, alle: [Foto] = [], drin: [String] = [], kaputt = false
+    var herz = Set<String>(), herzKaputt = false
+    func favoriten(_ fotos: [Foto]) throws -> Set<String> { if herzKaputt { throw Fehler("keine Antwort") }; return herz.intersection(fotos.map(\.id)) }
     func fuelle(_ o: URL) throws {
         try Testbilder.ordner(o, serien: [3, 3]); ordner = o
         alle = try FileManager.default.contentsOfDirectory(atPath: o.path).sorted().map { n in let a = Bilddatei.lies(o.appendingPathComponent(n)); return Foto(id: "ABC_\(n.prefix(8))_L0", name: n, zeit: a.zeit!, breite: a.breite, hoehe: a.hoehe) }
@@ -376,7 +414,7 @@ final class FalscheFotos: Quelle, @unchecked Sendable {
     }
     func alben() throws -> [AlbumInfo] { ordner == nil ? [] : [AlbumInfo(id: "apple_1", quelle: .apple, name: "Urlaub", anzahl: drin.count), AlbumInfo(id: "apple_2", quelle: .apple, name: "Geteilt", anzahl: drin.count, geteilt: true, aenderbar: false)] }
     func titelbild(_ album: AlbumInfo) throws -> CGImage { throw Fehler("keins") }
-    func fotos(_ album: AlbumInfo, alt: [String: Foto], melde: Melde) throws -> [Foto] { alle.filter { drin.contains($0.id) && Zeitraum(album.id)?.enthaelt($0) != false } }
+    func fotos(_ album: AlbumInfo, alt: [String: Foto], melde: Melde) throws -> [Foto] { alle.filter { drin.contains($0.id) && Zeitraum(album.id)?.enthaelt($0) != false }.map { var f = $0; f.favorit = herz.contains(f.id) ? true : nil; return f } }
     func zaehle(_ z: Zeitraum) -> Int? { alle.filter { drin.contains($0.id) && z.enthaelt($0) }.count }
     var geladen = 0; private let zaun = NSLock()
     func vorschau(_ foto: Foto, _ album: String) throws -> (Data, endung: String) { zaun.withLock { geladen += 1 }; return (try Data(contentsOf: ordner!.appendingPathComponent(foto.name)), "jpg") }

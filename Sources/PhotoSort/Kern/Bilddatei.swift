@@ -19,6 +19,13 @@ enum Bilddatei {
         if kopf.count < n || a.breite != nil && a.zeit != nil { return a }
         return (try? Data(contentsOf: url)).map(angaben) ?? a
     }
+    /// Die Kennung, die ein Live Photo mit seinem Video teilt. Sie steht in Apples eigenen Angaben unter 17.
+    static func liveKennung(_ url: URL) -> String? {
+        guard let q = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let e = CGImageSourceCopyPropertiesAtIndex(q, CGImageSourceGetPrimaryImageIndex(q), nil) as? [CFString: Any],
+              let k = (e[kCGImagePropertyMakerAppleDictionary] as? [String: Any])?["17"] as? String, k.count >= 16 else { return nil }
+        return k
+    }
     private static func angaben(_ d: Data) -> Angaben {
         guard let q = CGImageSourceCreateWithData(d as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
               let e = CGImageSourceCopyPropertiesAtIndex(q, CGImageSourceGetPrimaryImageIndex(q), nil) as? [CFString: Any] else { return Angaben() }
