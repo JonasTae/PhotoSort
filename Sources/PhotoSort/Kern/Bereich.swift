@@ -39,6 +39,7 @@ final class Bereich: @unchecked Sendable {
     private var gesichterDatei: URL { ordner.appendingPathComponent("gesichter.json") }
     private var gesehenDatei: URL { ordner.appendingPathComponent("gesehen.json") }
     private(set) var umbenannt: [String: String] = [:]   // nach dem Drehen im Original: alte Kennung -> neue
+    private var standDatei: URL { ordner.appendingPathComponent("staende.json") }
     private var drehDatei: URL { ordner.appendingPathComponent("drehung.json") }
     static let leer = "bilder-geloescht"                 // liegt im Albumordner, bis die Vorschaubilder wieder da sind
     var bilderFehlen: Bool {
@@ -48,6 +49,8 @@ final class Bereich: @unchecked Sendable {
     private let lock = NSRecursiveLock()
     private var dateien: [String: String] = [:]          // Foto -> Vorschaudatei
     private(set) var drehung: [String: Int] = [:]        // Foto -> Grad im Uhrzeigersinn, noch nicht im Original
+    private var staende: [String: String] = [:]          // Foto -> Stand an der Quelle, aus dem das Vorschaubild stammt
+    var erneuert: Set<String> = []                       // beim letzten Abgleich neu geladen, weil das Foto bearbeitet wurde
     var hinweis: String?
 
     init(_ id: String) throws {
@@ -57,6 +60,7 @@ final class Bereich: @unchecked Sendable {
         sicherungen = ordner.appendingPathComponent("sicherungen", isDirectory: true)
         for d in [bilder, sicherungen] { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true) }
         drehung = try JSONDatei.lies([String: Int].self, drehDatei) ?? [:]
+        staende = (try? JSONDatei.lies([String: String].self, standDatei)) ?? [:]
         for n in (try? FileManager.default.contentsOfDirectory(atPath: bilder.path)) ?? [] {
             let teile = n.split(separator: ".", omittingEmptySubsequences: false)
             if teile.count == 2, teile[1] != "tmp" { dateien[String(teile[0])] = n }
@@ -93,9 +97,26 @@ final class Bereich: @unchecked Sendable {
         let n = "\(id).\(endung)"
         try d.write(to: bilder.appendingPathComponent(n), options: .atomic)
         gesperrt {
+            if let alt = dateien[id], alt != n { try? FileManager.default.removeItem(at: bilder.appendingPathComponent(alt)) }
             dateien[id] = n
             // Eine Drehung von früher gilt auch für das neu geladene Bild
             if let g = drehung[id] { try? Bilddatei.drehe(bilder.appendingPathComponent(n), grad: g, nach: bilder.appendingPathComponent("\(id).d\(g).jpg")) }
+        }
+    }
+
+    /// Wurde das Foto an der Quelle bearbeitet, seit das Vorschaubild geladen ist?
+    func veraltet(_ f: Foto) -> Bool {
+        guard let neu = f.stand, let u = bild(f.id, original: true) else { return false }
+        if let alt = gesperrt({ staende[f.id] }) { return alt != neu }
+        // Vor Version 1.2 geladen: Nur wenn der Stand eine Zeit ist, sagt das Alter der Datei etwas
+        guard let z = Zeit.lies(neu), let da = (try? FileManager.default.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date else { return false }
+        return z > da
+    }
+    func merke(staende fotos: [Foto]) throws {
+        try gesperrt {
+            let vorher = staende
+            for f in fotos where f.stand != nil && dateien[f.id] != nil { staende[f.id] = f.stand }
+            if staende != vorher { try JSONDatei.schreibe(staende, standDatei) }
         }
     }
 

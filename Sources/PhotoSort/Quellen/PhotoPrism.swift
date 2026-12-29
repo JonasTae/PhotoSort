@@ -130,7 +130,7 @@ final class PhotoPrism: ServerQuelle, @unchecked Sendable {
         // Die Ortszeit der Aufnahme, an die PhotoPrism fälschlich ein Z für Weltzeit hängt
         let zeit = String((text(p["TakenAtLocal"]) ?? "").prefix(19))
         return Foto(id: id, name: name.lastPathComponent, zeit: zeit.hasPrefix("0001") ? "" : zeit, breite: zahl(haupt["Width"]), hoehe: zahl(haupt["Height"]),
-                    bytes: zahl(original["Size"]), pfad: text(haupt["Hash"]) ?? text(p["Hash"]))
+                    bytes: zahl(original["Size"]), pfad: text(haupt["Hash"]) ?? text(p["Hash"]), stand: text(haupt["Hash"]) ?? text(p["Hash"]))
     }
 
     func fotos(_ album: AlbumInfo, alt: [String: Foto], melde: Melde) throws -> [Foto] {

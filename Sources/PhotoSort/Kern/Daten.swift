@@ -21,9 +21,12 @@ struct Foto: Codable, Equatable, Sendable {
     var bytes: Int?
     var pfad: String?            // nur bei Ordnern: Ort innerhalb des Ordners
     var favorit: Bool?           // in der Fotos-App oder in Immich mit einem Herz markiert, sonst nil
+    var stand: String?           // ändert sich, wenn das Foto an der Quelle bearbeitet wird und die Kennung gleich bleibt. Wird nicht gespeichert, siehe Bereich.staende
 
-    init(id: String, name: String, zeit: String, breite: Int? = nil, hoehe: Int? = nil, bytes: Int? = nil, pfad: String? = nil, favorit: Bool? = nil) {
-        (self.id, self.name, self.zeit, self.breite, self.hoehe, self.bytes, self.pfad, self.favorit) = (id, name, zeit, breite, hoehe, bytes, pfad, favorit)
+    private enum CodingKeys: String, CodingKey { case id, name, zeit, breite, hoehe, bytes, pfad, favorit }
+
+    init(id: String, name: String, zeit: String, breite: Int? = nil, hoehe: Int? = nil, bytes: Int? = nil, pfad: String? = nil, favorit: Bool? = nil, stand: String? = nil) {
+        (self.id, self.name, self.zeit, self.breite, self.hoehe, self.bytes, self.pfad, self.favorit, self.stand) = (id, name, zeit, breite, hoehe, bytes, pfad, favorit, stand)
     }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)

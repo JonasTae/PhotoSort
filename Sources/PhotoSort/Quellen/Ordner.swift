@@ -44,7 +44,7 @@ final class Ordner: Quelle, @unchecked Sendable {
     private let daten = Ablage.daten
     init(_ liste: [String: EinstellungenDatei.OrdnerEintrag], _ id: QuellenID = .ordner) { self.liste = liste; self.id = id }
 
-    /// Je nach Sprache. Nicht durchsucht werden beide, damit nach einem Wechsel nichts Aussortiertes wieder auftaucht.
+    /// Je nach Sprache. Nicht durchsucht werden beide, auch in Unterordnern, damit nach einem Wechsel nichts Aussortiertes wieder auftaucht.
     static var aussortiert: String { L("Aussortiert") }
     static let aussortiertNamen: Set = ["Aussortiert", "Rejected"]
     private static let endungen: Set = ["jpg", "jpeg", "png", "webp", "heic", "heif", "avif", "tif", "tiff", "bmp", "gif"]
@@ -116,7 +116,7 @@ final class Ordner: Quelle, @unchecked Sendable {
                         continue
                     }
                     if s.st_mode & S_IFMT == S_IFDIR {
-                        if unterordner, !paket(n), !systemordner.contains(n.lowercased()), !(rel.isEmpty && aussortiertNamen.contains(n)) { offen.append(r) }
+                        if unterordner, !paket(n), !systemordner.contains(n.lowercased()), !aussortiertNamen.contains(n) { offen.append(r) }
                     } else if s.st_mode & S_IFMT == S_IFREG, endungen.contains((n as NSString).pathExtension.lowercased()) {
                         if try !f(Datei(pfad: p, rel: r, bytes: Int(s.st_size), zeit: s.st_mtimespec.tv_sec, online: Cloud.hier.nurOnline(p, s))) { return alles }
                     }

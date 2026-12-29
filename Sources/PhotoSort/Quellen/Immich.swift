@@ -102,7 +102,8 @@ final class Immich: ServerQuelle, @unchecked Sendable {
         func zahl(_ v: Any?) -> Int? { (v as? NSNumber).map(\.intValue).flatMap { $0 == 0 ? nil : $0 } }
         return Foto(id: id, name: a["originalFileName"] as? String ?? "",
                     zeit: text(x["dateTimeOriginal"]) ?? text(a["localDateTime"]) ?? text(a["fileCreatedAt"]) ?? "",
-                    breite: zahl(a["width"]) ?? zahl(x["exifImageWidth"]), hoehe: zahl(a["height"]) ?? zahl(x["exifImageHeight"]), bytes: zahl(x["fileSizeInByte"]), favorit: a["isFavorite"] as? Bool == true ? true : nil)
+                    breite: zahl(a["width"]) ?? zahl(x["exifImageWidth"]), hoehe: zahl(a["height"]) ?? zahl(x["exifImageHeight"]), bytes: zahl(x["fileSizeInByte"]), favorit: a["isFavorite"] as? Bool == true ? true : nil,
+                    stand: text(a["thumbhash"]))          // Immich rechnet ihn neu, sobald die Vorschau eines bearbeiteten Fotos fertig ist
     }
     func favoriten(_ fotos: [Foto]) throws -> Set<String> {
         let r = Kasten(Set<String>()), weg = Kasten<Error?>(nil)

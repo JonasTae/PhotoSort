@@ -88,7 +88,7 @@ final class FotosApp: Quelle, @unchecked Sendable {
         if #available(macOS 27, *) { bytes = haupt?.dataSize.flatMap { $0 > 0 ? $0 : nil } }
         #endif
         return Foto(id: Self.kurz(p.localIdentifier), name: haupt?.originalFilename ?? "",
-                    zeit: p.creationDate.map(iso.string) ?? "", breite: p.pixelWidth, hoehe: p.pixelHeight, bytes: bytes, favorit: p.isFavorite ? true : nil)
+                    zeit: p.creationDate.map(iso.string) ?? "", breite: p.pixelWidth, hoehe: p.pixelHeight, bytes: bytes, favorit: p.isFavorite ? true : nil, stand: p.modificationDate.map(iso.string))
     }
     func favoriten(_ fotos: [Foto]) throws -> Set<String> {
         guard Self.erlaubnis() == .verbunden else { throw Fehler("PhotoSort darf nicht auf deine Fotos zugreifen.") }

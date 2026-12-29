@@ -45,10 +45,10 @@ extension Ablauf {
     /// Was für dieselben Fotos schon da ist, muss nicht noch einmal geladen und ausgewertet werden
     static func bilderUebernehmen(_ b: Bereich, _ fotos: [Foto], _ q: QuellenID) throws {
         var offen = Set(fotos.map(\.id).filter { b.bild($0, original: true) == nil }); if offen.isEmpty { return }
-        var analyse = try b.analyse()
+        var analyse = try b.analyse(); let je = Dictionary(fotos.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for a in Ablage.alben(q) where a.id != b.id && !offen.isEmpty {
             guard let o = try? Bereich(a.id) else { continue }
-            let da = offen.compactMap { i in o.bild(i, original: true).map { (i, $0) } }; if da.isEmpty { continue }
+            let da = offen.compactMap { i in o.veraltet(je[i]!) ? nil : o.bild(i, original: true).map { (i, $0) } }; if da.isEmpty { continue }
             let fertig = (try? o.analyse()) ?? [:]
             for (i, u) in da {
                 guard let d = try? Data(contentsOf: u) else { continue }

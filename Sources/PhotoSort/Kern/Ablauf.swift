@@ -19,16 +19,24 @@ enum Ablauf {
         nachtragen(quelle, b)
         if Zeitraum(album.id) != nil { try bilderUebernehmen(b, fotos, quelle.id) }
         // Aussortierte bleiben in ihrer Serie sichtbar. Fehlt ihr Bild an der Quelle, ist das kein Fehler.
-        let im = Set(fotos.map(\.id)), fehlend = (fotos + b.entfernte(ohne: im)).filter { b.bild($0.id, original: true) == nil }
+        // Ein an der Quelle bearbeitetes Foto behält dort oft seine Kennung, dann ist nur das Vorschaubild veraltet.
+        let im = Set(fotos.map(\.id)), veraltet = Set(fotos.filter(b.veraltet).map(\.id))
+        let fehlend = (fotos + b.entfernte(ohne: im)).filter { b.bild($0.id, original: true) == nil || veraltet.contains($0.id) }
+        try b.merke(staende: fotos.filter { !veraltet.contains($0.id) })
         guard !fehlend.isEmpty else { b.bilderFehlen = false; return b }
         try melde(L("Vorschaubilder werden geladen"), 0, fehlend.count)
-        let n = Kasten(0), fehler = Kasten<[(name: String, text: String)]>([]), halt = Kasten(false)
+        let n = Kasten(0), fehler = Kasten<[(name: String, text: String)]>([]), geladen = Kasten<Set<String>>([]), halt = Kasten(false)
         parallel(fehlend, quelle.parallel) { f in
             if halt.wert { return }
-            do { let (d, e) = try quelle.vorschau(f, album.id); try b.speichereBild(d, f.id, endung: e) }
-            catch { if im.contains(f.id) { fehler.aendere { $0.append((f.name, meldung(error))) } } }
+            do { let (d, e) = try quelle.vorschau(f, album.id); try b.speichereBild(d, f.id, endung: e); geladen.aendere { _ = $0.insert(f.id) } }
+            // Von einem veralteten bleibt das bisherige Bild, und beim nächsten Abgleich kommt ein neuer Versuch
+            catch { if im.contains(f.id), !veraltet.contains(f.id) { fehler.aendere { $0.append((f.name, meldung(error))) } } }
             do { try melde(L("Vorschaubilder werden geladen"), n.aendere { $0 += 1; return $0 }, fehlend.count) } catch { halt.aendere { $0 = true } }
         }
+        // Auch nach dem Abbrechen: Neue Bilder brauchen eine neue Auswertung. Erst danach gilt der neue Stand.
+        b.erneuert = veraltet.intersection(geladen.wert)
+        if !b.erneuert.isEmpty { var a = try b.analyse(); for i in b.erneuert { a[i]?.v = 0 }; try b.speichere(analyse: a) }
+        try b.merke(staende: fotos.filter { geladen.wert.contains($0.id) })
         if halt.wert { throw Abgebrochen() }
         let f = fehler.wert
         if !f.isEmpty, f.count == fotos.count { throw Fehler("Kein einziges Foto ließ sich laden. \(f[0].text)") }

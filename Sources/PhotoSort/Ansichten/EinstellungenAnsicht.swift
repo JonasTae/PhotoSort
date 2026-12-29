@@ -65,7 +65,7 @@ private struct BewertungReiter: View {
 }
 struct AussortierenReiter: View {
     @Environment(Modell.self) private var modell
-    @State private var schutz = ""
+    @State private var schutz: String?          // was gerade getippt wird
     var body: some View {
         @Bindable var modell = modell
         Form {
@@ -78,10 +78,12 @@ struct AussortierenReiter: View {
             } header: { Text("Was mit aussortierten Fotos geschieht") } footer: { Text("Das macht der Knopf oben rechts im Album, ohne noch einmal zu fragen. Nur vor dem Papierkorb und dem endgültigen Löschen fragt PhotoSort nach. Mit dem ersten Eintrag jeder Liste bleiben die Fotos erhalten. Nur für Zeiträume in der Fotos-App gibt es allein den Papierkorb.").foregroundStyle(.secondary) }
             Section {
                 Toggle(isOn: $modell.einst.favoriten) { Text("Favoriten schützen"); Text("Was du in der Fotos-App oder in Immich mit einem Herz markiert hast, bleibt immer.") }
-                TextField("Text im Dateinamen", text: $schutz).onSubmit(sichern)
+                TextField("Text im Dateinamen", text: Binding { schutz ?? modell.einst.geschuetzt } set: { schutz = $0 }).onSubmit(sichern)
+                    // Gilt auch ohne Eingabetaste, sobald eine kurze Pause entsteht
+                    .task(id: schutz) { try? await Task.sleep(for: .milliseconds(300)); if !Task.isCancelled { sichern() } }
             } header: { Text("Geschützte Fotos") } footer: { Text("Fotos mit diesem Text im Dateinamen bleiben immer. Mehrere Texte trennst du durch Kommas.").foregroundStyle(.secondary) }
             Section { Toggle(isOn: $modell.einst.speicherplatz) { Text("Frei werdenden Speicher anzeigen"); Text("Sagt vor dem Papierkorb und vor dem endgültigen Löschen, wie viel Platz die Fotos belegen.") } }
-        }.formStyle(.grouped).onAppear { schutz = modell.einst.geschuetzt }.onDisappear(perform: sichern)
+        }.formStyle(.grouped).onDisappear(perform: sichern)
     }
     @ViewBuilder private func zeile(_ q: QuellenID, _ i: Steckbrief, _ name: String, _ zeit: Bool) -> some View {
         let art = modell.einst.aktion(q, zeitraum: zeit), text = [i.weitere[art] ?? art.text, i.vorher].filter { !$0.isEmpty }.joined(separator: " ")
@@ -89,7 +91,7 @@ struct AussortierenReiter: View {
             Picker(selection: Binding { art } set: { modell.einst.setze(q, $0, zeitraum: zeit) }) { ForEach(i.arten) { Text($0.name).tag($0) } } label: { Text(name); Text(text) }
         } else { LabeledContent { Text(art.name) } label: { Text(name); Text(text) } }
     }
-    private func sichern() { let s = schutz.trimmingCharacters(in: .whitespaces); if s != modell.einst.geschuetzt { modell.einst.geschuetzt = s } }
+    private func sichern() { guard let s = schutz?.trimmingCharacters(in: .whitespaces) else { return }; if s != modell.einst.geschuetzt { modell.einst.geschuetzt = s } }
 }
 private struct QuellenReiter: View {
     @Environment(Modell.self) private var modell

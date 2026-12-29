@@ -494,7 +494,7 @@ enum Filter: String, CaseIterable, Identifiable {
                 // Mitten in einer Bestätigung oder der Großansicht soll sich nichts verschieben
                 while !halt.wert, blatt != nil || frage != nil || gross { try await Task.sleep(for: .milliseconds(200)) }
                 guard !halt.wert, let alt = album, alt.id == a.id, arbeitet == nil, let neu = try b.album() else { return }
-                if neu.fotos != alt.fotos || neu.aenderbar != alt.aenderbar || Set(alleBilder.map(\.id)) != Set((neu.fotos + b.entfernte(ohne: Set(neu.fotos.map(\.id)))).map(\.id).filter { b.bild($0) != nil }) {
+                if neu.fotos != alt.fotos || !b.erneuert.isEmpty || neu.aenderbar != alt.aenderbar || Set(alleBilder.map(\.id)) != Set((neu.fotos + b.entfernte(ohne: Set(neu.fotos.map(\.id)))).map(\.id).filter { b.bild($0) != nil }) {
                     guard entSichern() else { return }
                     let vorher = Set(alt.fotos.map(\.id)), jetzt = Set(neu.fotos.map(\.id)), dazu = jetzt.subtracting(vorher).count, weg = Zeitraum(a.id) == nil ? vorher.subtracting(jetzt).count : 0      // aus einem Zeitraum fällt von selbst etwas heraus
                     try await zeigen(b)
@@ -531,15 +531,15 @@ enum Filter: String, CaseIterable, Identifiable {
 
     /// Liest alles Gespeicherte und rechnet neu. begleiter: Fotos, bei deren Serie es weitergeht, das wichtigste zuerst.
     private func zeigen(_ b: Bereich, begleiter: [String]? = nil) async throws {
-        let schutz = einst.schutz, regler = einst.seite.cfg
-        let (a, bilder, e, s, damals) = try await hintergrund {
+        let schutz = einst.schutz, regler = einst.seite.cfg, davor = album?.id == b.id ? ent.fotos : nil
+        let (a, bilder, gelesen, s, damals) = try await hintergrund {
             guard let a = try b.album() else { throw Fehler("Dieses Album ist noch nicht geladen.") }
             if b.bilderFehlen { throw Fehler("Die Vorschaubilder von „\(a.name)“ sind gelöscht. Öffne das Album noch einmal, sobald \(a.quelle.info.name) erreichbar ist.") }
             let e = try b.entscheidungen(), bilder = bilderLaden(b, a, try b.analyse(), schutz: schutz)
             return (a, bilder, e, Serien.bilde(bilder, regler, gruppen: e.gruppen), b.gesehen() == nil ? b.beimAussortieren() : nil)
         }
         guard einst.kennt(a.quelle, a.id) else { throw Abgebrochen() }      // inzwischen entfernt
-        let gleich = album?.id == a.id
+        let gleich = album?.id == a.id; var e = gelesen
         if !gleich || neuerDurchgang {
             neuerDurchgang = false
             (gesehen, frueher) = ([], [])
@@ -552,6 +552,12 @@ enum Filter: String, CaseIterable, Identifiable {
             frueher = gesehen
         } else if !b.umbenannt.isEmpty {
             gesehen = Set(gesehen.map { b.umbenannt[$0] ?? $0 }); frueher = Set(frueher.map { b.umbenannt[$0] ?? $0 })
+        }
+        // Beim Abgleich im Hintergrund geht das Entscheiden weiter. Was seit dem Lesen dazukam, gilt.
+        if gleich, let davor {
+            let neu = Set(davor.keys).union(ent.fotos.keys).filter { davor[$0] != ent.fotos[$0] }
+            for k in neu { e.fotos[b.umbenannt[k] ?? k] = ent.fotos[k] }
+            if !neu.isEmpty { spaeterSichern() }
         }
         bereich = b; album = a; alleBilder = bilder; ent = e
         if !b.umbenannt.isEmpty { stellen = stellen.map { b.umbenannt[$0] ?? $0 } }
@@ -672,6 +678,9 @@ enum Filter: String, CaseIterable, Identifiable {
     private func setze(_ neu: [String: Entscheidung?]) {
         for (k, v) in neu { ent.fotos[k] = v }
         standMerken(geoeffnet: false)
+        spaeterSichern()
+    }
+    private func spaeterSichern() {
         entTimer?.cancel()
         entTimer = Task { try? await Task.sleep(for: .milliseconds(250)); if !Task.isCancelled { entSichern() } }
     }

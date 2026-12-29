@@ -71,7 +71,7 @@ final class Markierungen: Quelle, @unchecked Sendable {
                 continue
             }
             r += buendel(rel, dateien)
-            if unterordner { offen += ordner.filter { !Ordner.paket($0) && !(rel.isEmpty && Ordner.aussortiertNamen.contains($0)) }.map { rel.isEmpty ? $0 : rel + "/" + $0 } }
+            if unterordner { offen += ordner.filter { !Ordner.paket($0) && !Ordner.aussortiertNamen.contains($0) }.map { rel.isEmpty ? $0 : rel + "/" + $0 } }
         }
         return r
     }

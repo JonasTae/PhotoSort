@@ -123,7 +123,7 @@ extension Alle { @Suite @MainActor final class Ablaeufe {
     }
 
     /// Spielt ein Immich nach
-    private final class Immichlage { var herz = Set<String>(), archiv = Set<String>(), papierkorb = Set<String>(), weg = Set<String>(), fremd = Set<String>(), mitPapierkorb = true, alt = false, patch = false }
+    private final class Immichlage { var herz = Set<String>(), archiv = Set<String>(), papierkorb = Set<String>(), weg = Set<String>(), fremd = Set<String>(), mitPapierkorb = true, alt = false, patch = false, hash: [String: String] = [:] }
     private func immich(_ o: URL, _ lage: Immichlage = Immichlage()) throws -> Testserver {
         try Testbilder.ordner(o, serien: [3, 3])
         let namen = try FileManager.default.contentsOfDirectory(atPath: o.path).sorted(), alle = Dictionary(uniqueKeysWithValues: namen.enumerated().map { ("a-\($0)", $1) })
@@ -131,7 +131,7 @@ extension Alle { @Suite @MainActor final class Ablaeufe {
         return try Testserver { a in
             if a.kopf["x-api-key"] != "test" { return .json(["message": "Invalid API key"], 401) }
             let p = String(a.pfad.dropFirst(4)), t = p.split(separator: "/").map(String.init)
-            func foto(_ i: String) -> [String: Any] { let d = Bilddatei.lies(o.appendingPathComponent(alle[i]!)); return ["id": i, "type": "IMAGE", "originalFileName": alle[i]!, "isFavorite": lage.herz.contains(i), "localDateTime": d.zeit! + ".000Z", "exifInfo": ["fileSizeInByte": 1000]] }
+            func foto(_ i: String) -> [String: Any] { let d = Bilddatei.lies(o.appendingPathComponent(alle[i]!)); return ["id": i, "type": "IMAGE", "originalFileName": alle[i]!, "isFavorite": lage.herz.contains(i), "thumbhash": lage.hash[i] ?? "kFgGHQ==", "localDateTime": d.zeit! + ".000Z", "exifInfo": ["fileSizeInByte": 1000]] }
             switch (a.methode, p) {
             case ("GET", "/albums"): return .json(a.abfrage.isEmpty ? [["id": "alb-1", "albumName": "Test", "assetCount": drin.count, "albumThumbnailAssetId": "a-0"]] : [])
             case ("GET", "/albums/alb-1"): return .json(["id": "alb-1", "assetCount": drin.subtracting(lage.papierkorb).subtracting(lage.weg).count, "assets": []])
@@ -167,7 +167,7 @@ extension Alle { @Suite @MainActor final class Ablaeufe {
         }
     }
     @Test func immichVonAnfangBisEnde() async throws {
-        let m = modell(), s = try immich(ort.appendingPathComponent("immich"))
+        let lage = Immichlage(), m = modell(), s = try immich(ort.appendingPathComponent("immich"), lage)
         await #expect(throws: (any Error).self) { try await m.verbinden(.immich, Zugang(url: s.adresse, schluessel: "falsch")) }
         #expect(m.einst.immich.schluessel.isEmpty)
         try await m.verbinden(.immich, Zugang(url: s.adresse + "/", schluessel: "test")); try await warte("Alben") { m.alben[.immich]?.isEmpty == false }
@@ -181,6 +181,10 @@ extension Alle { @Suite @MainActor final class Ablaeufe {
         m.drehen(m.serie!.fotos[0], 90); try await warte("drehen") { m.arbeitet == nil }
         m.originaleDrehenFragen(); m.frage!.ja(); m.frage = nil; try await warte("Original") { m.arbeitet == nil }
         #expect(m.frage == nil && m.gedrehte.isEmpty)
+        // In Immich zugeschnitten: Nur dieses eine Vorschaubild kommt neu
+        m.neuLaden(); try await warte("neu laden") { m.job == nil }; let vorher = Dictionary(uniqueKeysWithValues: m.bilder.map { ($0.id, $0.stand) })
+        lage.hash["a-3"] = "neu=="; m.neuLaden(); try await warte("bearbeitet") { m.job == nil }
+        #expect(m.bilder.count == 8 && m.bilder.filter { vorher[$0.id] != $0.stand }.map(\.id) == ["a-3"])
     }
 
     private func tag(_ s: String) -> Date { Zeit.lies(s + "T12:00:00")! }
