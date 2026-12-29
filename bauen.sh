@@ -10,7 +10,8 @@ app=.build/PhotoSort.app
 rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build $bau --show-bin-path)/PhotoSort" "$app/Contents/MacOS/"
 cp Bau/Info.plist "$app/Contents/"
-cp LICENSE "$app/Contents/Resources/"
+cp LICENSE Bau/SFace.LICENSE "$app/Contents/Resources/"
+xcrun coremlcompiler compile Bau/SFace.mlpackage "$app/Contents/Resources" >/dev/null   # erkennt, wer wer ist
 # Je Sprache: Texte der Oberfläche, Texte für das System und die Anleitung
 xcrun xcstringstool compile Bau/Localizable.xcstrings --output-directory "$app/Contents/Resources"
 for s in en de; do cp Bau/$s.lproj/InfoPlist.strings "$app/Contents/Resources/$s.lproj/"; done

@@ -119,14 +119,15 @@ extension Alle { @Suite @MainActor final class GesichterTests {
 
     /// Dieselbe Person mit offenen Augen gibt es nur 90 Sekunden später an anderer Stelle. Was mehr als zwei Minuten weg ist, zählt nicht.
     @Test func alternativeAusDerNaehe() async throws {
-        var a = gruppe()[0], b = a; b.koepfe = a.koepfe; b.koepfe[0].x += 0.004; b.saat = 5
+        // Rechts jemand, den auch das Netz von den beiden anderen unterscheidet
+        var a = gruppe()[0]; a.koepfe[2].haut = SIMD3(0.4, 0.25, 0.18); a.koepfe[2].breit = 0.66; var b = a; b.koepfe[0].x += 0.004; b.saat = 5
         var spaeter = a; spaeter.saat = 7; spaeter.koepfe = [a.koepfe[2]]; spaeter.koepfe[0].x = 0.3; spaeter.koepfe[0].offen = 1; spaeter.koepfe[0].lacht = 1
         var fern = spaeter; fern.saat = 8; a.saat = 1
         let (m, o) = try await oeffne([(a, "12:30:10"), (b, "12:30:12"), (spaeter, "12:31:40"), (fern, "12:33:00")])
         let p = try bild(m, 1), g = try #require(p.gezeigteGesichter.last); #expect(m.serie!.fotos.count == 2)
         m.gesichtSuchen(p, g); let s = try #require(m.augen); #expect(m.blatt == .augen && s.fotos.map(\.foto.name) == ["IMG_1.jpg", "IMG_2.jpg", "IMG_3.jpg"])
         try await warte("suchen") { !s.rechnet }
-        let k = try #require(s.personen.first); #expect(k.kandidaten.count == 2 && k.gewaehlt == 2 && s.geht && s.text.contains("einer anderen Serie") && s.text.contains("dieselbe Person"), "\(s.titel) \(s.text)")
+        let k = try #require(s.personen.first); #expect(k.kandidaten.count == 2 && k.gewaehlt == 2 && s.geht && s.text.contains("einer anderen Serie") && !s.text.contains("dieselbe Person"), "\(s.titel) \(s.text)")
         #expect(s.ausdruck(0, k.gesicht, k.offen).hasPrefix("Augen zu") && s.ausdruck(2, k.kandidaten.first { $0.foto == 2 }!.gesicht, 1).hasPrefix("Augen offen"))
         let vorher = try Data(contentsOf: o.appendingPathComponent("IMG_1.jpg"))
         m.augenSichern(s); try await warte("sichern") { m.arbeitet == nil }

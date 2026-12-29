@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import Kombinieren
 import Testing
 @testable import PhotoSort
 import Testgesichter
@@ -100,6 +101,12 @@ extension Alle { @Suite @MainActor final class AugenTests {
         // Ausdrücklich ein Gesicht mit geschlossenen Augen
         let l = a.personen[0]; a.nimm(l, l.kandidaten[0].foto); try await warte("nehmen") { !a.rechnet }
         #expect(a.geht && !a.text.contains("geht nicht") && !a.text.contains("passt nicht"), "\(a.text)")
+        // „Nur Augen“ gilt nur für diese Person, bleibt beim Wechsel des Fotos und wird genau so gesichert
+        a.nimm(a.personen[0], teil: .augen); try await warte("nur Augen") { !a.rechnet }; #expect(a.teil(a.personen[0]) == .augen && a.teil(a.personen[1]) == nil)
+        a.nimm(a.personen[0], teil: .gesicht); try await warte("ganz") { !a.rechnet }; #expect(a.teil(a.personen[0]) == .gesicht)
+        a.nimm(a.personen[0], teil: .augen); try await warte("nur Augen") { !a.rechnet }
+        a.nimm(a.personen[0], l.kandidaten[1].foto); try await warte("anderes Foto") { !a.rechnet }
+        #expect(a.personen[0].gewaehlt == l.kandidaten[1].foto && a.teil(a.personen[0]) == .augen && a.wahl.map(\.teil) == [.augen])
         m.augenSichern(a); try await warte("sichern") { m.arbeitet == nil }
         let neu = try #require(m.bilder.first { $0.foto.name == "IMG_1 andere Gesichter.jpg" }, "\(m.frage?.text ?? "")")
         #expect((Serien.augen(neu.hauptgesichter.min { $0.x < $1.x }!) ?? 1) < Augenpruefung.zu && m.bilder.count == 4)

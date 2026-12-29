@@ -95,6 +95,11 @@ Augen ist schon vorgewählt. Gerechnet wird auf deinem Mac, und erfunden wird ni
 Links siehst du das ganze Foto, rechts groß das Gesicht, um das es geht. Mit der **Leertaste** schaltest du jederzeit zwischen
 vorher und nachher um.
 
+Ist der Kopf auf dem anderen Foto etwas anders gedreht oder geneigt, gleicht PhotoSort das aus, ebenso Licht, Schärfe und Rauschen.
+Bei kleinen Unterschieden klappt das gut. Ist der Kopf weit zur Seite gedreht, sieh dir die Nase genau an oder nimm ein anderes
+Gesicht. **Ganzes Gesicht** und **Nur Augen** legen fest, was getauscht wird. PhotoSort schlägt eines davon vor, du kannst es für
+jede Person ändern. Bei **Nur Augen** bleiben Mund und Kinn, wie sie auf diesem Foto sind.
+
 **Als neues Foto sichern** setzt das Bild aus den Originalen in voller Auflösung zusammen und legt es zusätzlich ins Album,
 mit derselben Aufnahmezeit. Die Originale bleiben, wie sie sind. Das geht mit der Fotos-App, Immich, Ordnern, Synology und QNAP.
 
@@ -109,7 +114,8 @@ feinen Rand: Grün heißt Lächeln, offene Augen und gut getroffen, Gelb heißt 
 Leute im Hintergrund bekommen ihren Rand erst, wenn du über das Foto fährst. Gesichter, die nur du gezeigt hast, bleiben weiß.
 
 - **Anderes Gesicht suchen** (Rechtsklick auf ein Gesicht): PhotoSort sucht dieselbe Person in der Serie und auf Fotos bis zwei
-  Minuten davor und danach und zeigt alle Fassungen nach Rang. Das Ergebnis kommt als neues Foto ins Album. Bei Fotos aus einer anderen Serie sieh nach, ob es wirklich dieselbe Person ist.
+  Minuten davor und danach und zeigt alle Fassungen nach Rang. Das Ergebnis kommt als neues Foto ins Album. Vorgeschlagen werden
+  nur Gesichter, die PhotoSort als dieselbe Person erkennt. Ist es sich nicht ganz sicher, steht das dabei.
 - **Gesicht hier hinzufügen** (Rechtsklick auf eine andere Stelle): für Gesichter, die nicht erkannt wurden. PhotoSort sucht es
   gleich auf den anderen Fotos der Serie und zeigt es neben den Fotos. Wo es fehlt, zeigst du es dort mit Rechtsklick.
 - Hinzugefügte Rahmen lassen sich mit Rechtsklick vergrößern, verkleinern und entfernen. Für die Punkte zählen sie nicht.

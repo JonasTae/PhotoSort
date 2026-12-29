@@ -80,3 +80,7 @@ steht, wie der Code aufgebaut ist und wie die Tests laufen.
 ## Lizenz
 
 [GPL 3.0](LICENSE)
+
+Damit PhotoSort beim Tauschen von Gesichtern weiß, wer wer ist, liegt das Modell
+[SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) aus dem OpenCV Model Zoo bei. Es steht unter
+[Apache 2.0](Bau/SFace.LICENSE), wurde nach Core ML umgewandelt und auf 8 Bit verkleinert.

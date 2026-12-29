@@ -8,7 +8,7 @@ import Observation
 @MainActor @Observable final class Augenpruefung {
     nonisolated static let zu = Montage.zu
     /// Ein Gesicht, das ersetzt wird: wo es sitzt, im Verhältnis zur Bildgröße, und aus welchem Foto das neue kommt
-    struct Wahl: Sendable { var ort: CGRect; var aus: Bild; var dort: CGRect }
+    struct Wahl: Sendable { var ort: CGRect; var aus: Bild; var dort: CGRect; var teil: Teil }
     /// So weit vor und nach dem Foto wird auch außerhalb der Serie gesucht, wenn es um ein einzelnes Gesicht geht
     nonisolated static let umkreis = 120.0
 
@@ -66,8 +66,12 @@ import Observation
         }
     }
     private func pruefeAugen() { let u = fotos.map(\.datei); rechne { let m = try Montage(u.map(Datei.lies), grund: 0); return (m, m.ergebnis()) } }
-    /// Von Hand ein anderes Gesicht nehmen, nil lässt das ursprüngliche
-    func nimm(_ p: Person, _ foto: Int?) { guard let m = montage, !rechnet else { return }; vorher = false; rechne { m.setze(person: p.id, foto: foto); return (m, m.ergebnis()) } }
+    /// Von Hand ein anderes Gesicht nehmen, nil lässt das ursprüngliche. Wer für die Person schon „Nur Augen“ oder „Ganzes Gesicht“ gewählt hat, behält das.
+    func nimm(_ p: Person, _ foto: Int?) { guard let m = montage, !rechnet else { return }; vorher = false; let t = teile[p.id]; rechne { m.setze(person: p.id, foto: foto, teil: t); return (m, m.ergebnis()) } }
+    private var teile: [Int: Teil] = [:]
+    /// Was gerade eingesetzt ist, nil, wenn die Person bleibt, wie sie ist
+    func teil(_ p: Person) -> Teil? { kandidat(p)?.teil }
+    func nimm(_ p: Person, teil: Teil) { guard !rechnet, let f = p.gewaehlt, teil != self.teil(p) else { return }; teile[p.id] = teil; nimm(p, f) }
 
     /// Was gerade zu sehen ist: das Foto, wie es war, oder mit den gewählten Gesichtern. Beide sind gleich groß.
     var gezeigt: CGImage? { vorher || !geht ? montage?.bilder[0] : ergebnis }
@@ -94,7 +98,7 @@ import Observation
     var tauschbar: [Person] { personen.filter { !$0.kandidaten.isEmpty } }
     /// Was zu einem Gesicht in der Auswahl steht. Es ordnet nur ein, wählen lässt sich jedes.
     func hinweis(_ k: Kandidat) -> String {
-        let e = ausdruck(k.foto, k.gesicht, k.offen); return k.fraglich ? e + L(", vielleicht jemand anderes") : k.urteil == .gut ? e : "\(e), \(k.urteil.text)"
+        let e = ausdruck(k.foto, k.gesicht, k.offen); return k.urteil == .gut ? e : "\(e), \(k.urteil.text)"
     }
     var titel: String {
         if rechnet, montage == nil { return gesicht == nil ? L("Gesichter tauschen") : L("Anderes Gesicht suchen") }
@@ -127,7 +131,7 @@ import Observation
         let b = Double(g.width), h = Double(g.height)
         return personen.compactMap { p in kandidat(p).map { k in
             let q = montage!.bilder[k.foto], x = Double(q.width), y = Double(q.height)
-            return Wahl(ort: CGRect(x: p.gesicht.minX / b, y: p.gesicht.minY / h, width: p.gesicht.width / b, height: p.gesicht.height / h), aus: fotos[k.foto], dort: CGRect(x: k.gesicht.minX / x, y: k.gesicht.minY / y, width: k.gesicht.width / x, height: k.gesicht.height / y))
+            return Wahl(ort: CGRect(x: p.gesicht.minX / b, y: p.gesicht.minY / h, width: p.gesicht.width / b, height: p.gesicht.height / h), aus: fotos[k.foto], dort: CGRect(x: k.gesicht.minX / x, y: k.gesicht.minY / y, width: k.gesicht.width / x, height: k.gesicht.height / y), teil: k.teil)
         } }
     }
 }
@@ -155,18 +159,16 @@ extension Ablauf {
         if einzeln, let w = wahl.first {
             let m = try Montage(ganz, gesicht: w.ort, orte: [1: w.dort])
             guard !m.personen[0].kandidaten.isEmpty else { throw fehlt }
-            m.setze(person: 0, foto: 1)
+            m.setze(person: 0, foto: 1, teil: w.teil)
             return try sichern(m, L("anderes Gesicht"))
         }
-        let m = try Montage(ganz, grund: 0)
+        let m = try Montage(ganz, tausche: wahl.map { w in (w.ort, alle.firstIndex { $0.id == w.aus.id }!, w.dort) })
+        guard m.personen.filter({ !$0.kandidaten.isEmpty }).count == wahl.count else { throw fehlt }
         let W = Double(m.bilder[0].width), H = Double(m.bilder[0].height)
-        for p in m.personen { m.setze(person: p.id, foto: nil) }
-        for w in wahl {
-            let x = w.ort.midX * W, y = w.ort.midY * H, n = alle.firstIndex { $0.id == w.aus.id }!
-            func weit(_ p: Person) -> Double { hypot(p.gesicht.midX - x, p.gesicht.midY - y) }
-            guard let p = m.personen.min(by: { weit($0) < weit($1) }), weit(p) < w.ort.width * W / 2, p.kandidaten.contains(where: { $0.foto == n }) else { throw fehlt }
-            m.setze(person: p.id, foto: n)
-        }
+        for p in m.personen { if let k = p.kandidaten.first {
+            func weit(_ w: Augenpruefung.Wahl) -> Double { hypot(w.ort.midX * W - p.gesicht.midX, w.ort.midY * H - p.gesicht.midY) }
+            m.setze(person: p.id, foto: k.foto, teil: wahl.min { weit($0) < weit($1) }!.teil)
+        } }
         let offen = m.personen.allSatisfy { p in p.gewaehlt == nil || p.zu && p.kandidaten.contains { $0.foto == p.gewaehlt && $0.offen >= Montage.offenGenug } }
         return try sichern(m, offen ? L("Augen offen") : L("andere Gesichter"))
     }

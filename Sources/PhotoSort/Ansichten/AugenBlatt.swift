@@ -23,7 +23,16 @@ struct AugenBlatt: View {
                 } else { Fotobild(bild: a.bild).aspectRatio(a.bild.verhaeltnis, contentMode: .fit).clipShape(.rect(cornerRadius: 10)).opacity(a.rechnet ? 0.5 : 1) }
                 if a.rechnet { ProgressView() }
             }.frame(maxWidth: .infinity).frame(height: a.tauschbar.count > 1 ? 330 : 380)
-            if a.geht { Picker("Ansicht", selection: $a.vorher) { Text("Vorher").tag(true); Text("Nachher").tag(false) }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Mit der Leertaste umschalten").frame(maxWidth: .infinity) }
+            if a.geht {
+                HStack(spacing: 24) {
+                    Picker("Ansicht", selection: $a.vorher) { Text("Vorher").tag(true); Text("Nachher").tag(false) }.pickerStyle(.segmented).labelsHidden().fixedSize().help("Mit der Leertaste umschalten")
+                    // Steht für die Person, um die es gerade geht
+                    if let p = an, let t = a.teil(p) {
+                        Picker("Einsetzen", selection: Binding { t } set: { a.nimm(p, teil: $0) }) { Text("Ganzes Gesicht").tag(Teil.gesicht); Text("Nur Augen").tag(Teil.augen) }
+                            .pickerStyle(.segmented).labelsHidden().fixedSize().disabled(a.rechnet).help("Nur Augen lässt Mund und Kinn, wie sie auf diesem Foto sind")
+                    }
+                }.frame(maxWidth: .infinity)
+            }
             if let m = a.montage, let p = an {
                 if a.tauschbar.count > 1 { ScrollView(.horizontal) { personen(m, p) }.scrollBounceBehavior(.basedOnSize) }
                 ScrollView(.horizontal) { reihe(p, m) }.scrollBounceBehavior(.basedOnSize).id(p.id)

@@ -11,7 +11,9 @@ starte PhotoSortTests --filter '^PhotoSortTests\.' --skip "AugenTests|GesichterT
 starte PhotoSortTests --filter '^PhotoSortTests\..*(AugenTests|GesichterTests)'
 starte KombinierenTests --filter '^KombinierenTests\..*(alleAugenOffen|restUnveraendert|speichern)'
 starte KombinierenTests --filter '^KombinierenTests\..*(gedreht|hand|einzelTausch|ausAndererSerie|wiederfinden|anDerKlickstelle)'
-starte KombinierenTests --filter '^KombinierenTests\.' --skip "alleAugenOffen|restUnveraendert|speichern|gedreht|hand|einzelTausch|ausAndererSerie|wiederfinden|anDerKlickstelle"
+starte KombinierenTests --filter '^KombinierenTests\..*(kopfdrehung|seitenlicht|schaerfeUndRauschen|augenOderGesicht)'
+starte KombinierenTests --filter '^KombinierenTests\..*(platzGetauscht|niemandAnderes|zuordnung|netzErkenntWieder|genauDiese)'
+starte KombinierenTests --filter '^KombinierenTests\.' --skip "platzGetauscht|niemandAnderes|zuordnung|netzErkenntWieder|genauDiese|alleAugenOffen|restUnveraendert|speichern|gedreht|hand|einzelTausch|ausAndererSerie|wiederfinden|anDerKlickstelle|kopfdrehung|seitenlicht|schaerfeUndRauschen|augenOderGesicht"
 ( sleep ${ZEITLIMIT:-120}; kill $p ) &>/dev/null & wache=$!        # hängt etwas, ist nach zwei Minuten Schluss, auf langsamen Rechnern mit ZEITLIMIT später
 r=0; for q in $p; do wait $q || r=1; done
 kill $wache 2>/dev/null

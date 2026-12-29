@@ -1568,22 +1568,6 @@
         }
       }
     },
-    ", vielleicht jemand anderes" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ", vielleicht jemand anderes"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : ", maybe someone else"
-          }
-        }
-      }
-    },
     "1 Ordner" : {
       "localizations" : {
         "de" : {
@@ -5792,6 +5776,22 @@
         }
       }
     },
+    "Einsetzen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einsetzen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert"
+          }
+        }
+      }
+    },
     "Einstellungen, Vorschaubilder und deine Auswahl liegen nur auf diesem Mac, in lesbaren Dateien. Passwörter und API-Schlüssel liegen im Schlüsselbund." : {
       "localizations" : {
         "de" : {
@@ -7164,6 +7164,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The server does not provide an image for this photo."
+          }
+        }
+      }
+    },
+    "Ganzes Gesicht" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganzes Gesicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole Face"
           }
         }
       }
@@ -9836,6 +9852,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Still open"
+          }
+        }
+      }
+    },
+    "Nur Augen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Augen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eyes Only"
+          }
+        }
+      }
+    },
+    "Nur Augen lässt Mund und Kinn, wie sie auf diesem Foto sind" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Augen lässt Mund und Kinn, wie sie auf diesem Foto sind"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eyes Only leaves the mouth and chin as they are in this photo"
           }
         }
       }

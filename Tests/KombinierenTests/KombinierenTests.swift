@@ -10,7 +10,7 @@ private func unscharf(_ b: CGImage, _ s: Double) -> CGImage {
     let q = CIImage(cgImage: b); return CIContext().createCGImage(q.clampedToExtent().applyingGaussianBlur(sigma: s), from: q.extent, format: .RGBA8, colorSpace: b.colorSpace)!
 }
 private func bericht(_ name: String, _ m: Montage) {
-    for p in m.personen { for k in p.kandidaten { print(name, "Person", p.id + 1, String(format: "%.2f", p.offen), "Foto", k.foto + 1, String(format: "offen %.2f naht %.4f spitze %.4f passung %.4f fleck %.3f umfeld %.3f schaerfe %.2f", k.offen, k.naht, k.spitze, k.passung, k.fleck, k.umfeld, k.schaerfe), k.nurAugen ? "Augen" : "Gesicht", k.urteil.text, p.gewaehlt == k.foto ? "<- gewählt" : "") } }
+    for p in m.personen { for k in p.kandidaten { print(name, "Person", p.id + 1, String(format: "%.2f", p.offen), "Foto", k.foto + 1, String(format: "offen %.2f naht %.4f spitze %.4f passung %.4f fleck %.3f umfeld %.3f schaerfe %.2f", k.offen, k.naht, k.spitze, k.passung, k.fleck, k.umfeld, k.schaerfe), k.teil == .augen ? "Augen" : "Gesicht", k.urteil.text, p.gewaehlt == k.foto ? "<- gewählt" : "") } }
 }
 /// Zwei Leute, der rechte blinzelt im ersten Foto. `aendere` macht den zweiten Kopf im zweiten Foto schwierig.
 private func paar(_ aendere: (inout Kopf) -> Void) -> [Aufnahme] {
@@ -81,6 +81,44 @@ private let neuralEngine = MLComputeDevice.allComputeDevices.contains { if case 
         #expect("\(e[kCGImagePropertyIPTCDictionary] ?? "")".contains("compositeCapture"))
     }
 
+    // MARK: Drehung, Licht, Schärfe
+
+    /// Mittlere Abweichung (0 bis 255) vom Foto, das es hätte sein sollen: derselbe Kopf in derselben Haltung, nur mit offenen Augen.
+    /// Zum Vergleich: Ohne Unterschied zwischen den Fotos sind es 1,5.
+    private func abweichung(weich: Double = 0, _ aendere: (inout Kopf, inout Aufnahme) -> Void) throws -> Double {
+        let g = gruppe(); var a = g[0], k = g[0].koepfe[2]; k.x = 0.5; k.r = 0.2; a.koepfe = [k]; a.breite = 1500; a.hoehe = 1100
+        var b = a, w = a; w.koepfe[0].offen = 1; w.saat = 5; k.offen = 1; k.x += 0.004; b.saat = 9; b.licht = 1.05; aendere(&k, &b); b.koepfe = [k]
+        let f = [a, w].map { weich > 0 ? unscharf(rendere($0), weich) : rendere($0) }, m = try Montage([f[0], rendere(b)], grund: 0), r = m.personen[0].gesicht.integral
+        m.setze(person: 0, foto: 1, teil: .gesicht)
+        let e = m.ergebnis().cropping(to: r)!, z = f[1].cropping(to: r)!, n = Int(r.width), h = Int(r.height)
+        func werte(_ b: CGImage) -> [UInt8] { var d = [UInt8](repeating: 0, count: n * h * 4); d.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: n, height: h, bitsPerComponent: 8, bytesPerRow: n * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!.draw(b, in: CGRect(x: 0, y: 0, width: n, height: h)) }; return d }
+        let x = werte(e), y = werte(z); return Double(zip(x, y).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }) / Double(n * h * 3)
+    }
+    /// Der Kopf ist im anderen Foto zur Seite gedreht oder geneigt. Ohne Ausgleich waren es 9 bis 17.
+    @Test(arguments: [(0.1, 0.0, 4.0), (0.2, 0, 6), (-0.2, 0, 6), (0.4, 0, 10), (0, 0.1, 5.5), (0, -0.2, 8), (0, 0.3, 10), (0.2, 0.15, 7.5)]) func kopfdrehung(gier: Double, nicken: Double, hoechstens: Double) throws {
+        let d = try abweichung { k, _ in k.gier = gier; k.nicken = nicken }; print("Kopfdrehung", gier, nicken, String(format: "%.2f", d)); #expect(d < hoechstens)
+    }
+    /// Das Licht kommt von anderswo. Ohne Ausgleich waren es 16 und 22,5.
+    @Test(arguments: [(0.1, 9.0), (0.6, 16)]) func seitenlicht(von: Double, hoechstens: Double) throws {
+        let d = try abweichung { k, _ in k.lichtVon = von }; print("Licht", von, String(format: "%.2f", d)); #expect(d < hoechstens)
+    }
+    /// Ein scharfes Gesicht in einem unscharfen Foto und ein verrauschtes in einem sauberen. Ohne Ausgleich waren es 2,9 und 3,4.
+    @Test func schaerfeUndRauschen() throws {
+        let u = try abweichung(weich: 3) { _, _ in }, v = try abweichung { _, b in b.rauschen = 0.05 }; print("Schärfe", String(format: "%.2f %.2f", u, v))
+        #expect(u < 1.8); #expect(v < 2.8)
+    }
+    /// Nur die Augen oder das ganze Gesicht: Der Mund bleibt oder kommt mit, und zurück geht es auch
+    @Test func augenOderGesicht() throws {
+        let m = try Montage(paar { $0.lacht = 1 }.map(rendere)); try m.waehle(grund: 0); let p = m.personen[1], r = p.gesicht
+        func mund(_ b: CGImage) -> [UInt8] { let c = b.cropping(to: CGRect(x: r.minX + r.width * 0.3, y: r.minY + r.height * 0.72, width: r.width * 0.4, height: r.height * 0.15).integral)!, d = [UInt8](c.dataProvider!.data! as Data); return (0..<c.height).flatMap { y in (0..<c.width * 4).map { d[y * c.bytesPerRow + $0] } } }
+        let vorher = mund(m.bilder[0])
+        m.setze(person: 1, foto: 1, teil: .augen); let a = m.ergebnis(); #expect(m.personen[1].kandidaten[0].teil == .augen && mund(a) == vorher)
+        #expect(try m.nachgemessen(a)[1]! > Montage.offenGenug)
+        m.setze(person: 1, foto: 1, teil: .gesicht); let g = m.ergebnis(); #expect(m.personen[1].kandidaten[0].teil == .gesicht && mund(g) != vorher)
+        m.setze(person: 1, foto: 1); #expect(m.personen[1].kandidaten[0].teil == .gesicht && mund(m.ergebnis()) == mund(g))        // ohne Angabe bleibt es dabei
+        m.setze(person: 1, foto: nil); #expect(m.personen[1].gewaehlt == nil && mund(m.ergebnis()) == vorher)
+    }
+
     // MARK: Ein einzelnes Gesicht
 
     private func anteil(_ r: CGRect, _ b: CGImage) -> CGRect { CGRect(x: r.minX / Double(b.width), y: r.minY / Double(b.height), width: r.width / Double(b.width), height: r.height / Double(b.height)) }
@@ -102,12 +140,66 @@ private let neuralEngine = MLComputeDevice.allComputeDevices.contains { if case 
         f.koepfe[1].x = 0.24; f.koepfe[1].offen = 1; f.koepfe[0].x = 0.76
         let b = [g[0], f].map(rendere), r = anteil(try findeGesichter(b[0])[2].rahmen, b[0])
         let m = try Montage(b, gesicht: r, fremd: [1]); bericht("Andere Serie", m)
-        let k = try #require(m.personen[0].kandidaten.first); #expect(k.gesicht.midX < Double(b[1].width) / 2 && k.urteil == .pruefen)
-        // Ist die Person dort gar nicht, steht höchstens jemand Fragliches zur Auswahl, und nichts ist vorgewählt
-        f.koepfe = [g[0].koepfe[0], g[0].koepfe[1]]; f.koepfe[0].x = 0.76; f.koepfe[1].x = 0.3
-        let x = try Montage([b[0], rendere(f)], gesicht: r, fremd: [1]); #expect(x.personen[0].kandidaten.allSatisfy(\.fraglich) && x.personen[0].gewaehlt == nil)
-        if let k = x.personen[0].kandidaten.first { x.setze(person: 0, foto: k.foto); #expect(x.personen[0].gewaehlt == 1) }       // der Mensch darf trotzdem
+        let k = try #require(m.personen[0].kandidaten.first); #expect(k.gesicht.midX < Double(b[1].width) / 2)
     }
+
+    // MARK: Nur dieselbe Person
+
+    /// Gerechnete Gesichter gleichen sich für das Netz zu sehr. Hier verrät die Haarfarbe, wer es ist.
+    private func nachHaar(_ b: CGImage, _ g: Gesicht) -> Wiedererkennen.Merkmal? {
+        let r = CGRect(x: g.rahmen.midX - g.breite * 0.1, y: g.rahmen.minY - g.breite * 0.16, width: g.breite * 0.2, height: g.breite * 0.08).integral
+        guard let c = b.cropping(to: r) else { return nil }; var d = [UInt8](repeating: 0, count: 4)
+        d.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!.draw(c, in: CGRect(x: 0, y: 0, width: 1, height: 1)) }
+        let v = SIMD3(Double(d[0]), Double(d[1]), Double(d[2])); return Self.haare.map { let w = $0 * 255; return simd_dot(simd_normalize(v), simd_normalize(w)) }.enumerated().max { $0.1 < $1.1 }.map { n, _ in (0..<3).map { $0 == n ? 1 : 0 } }
+    }
+    private static let haare = [SIMD3(0.8, 0.1, 0.1), SIMD3(0.1, 0.7, 0.1), SIMD3(0.1, 0.15, 0.8)]
+    private func bunt() -> Aufnahme { var a = gruppe()[0]; for i in 0..<3 { a.koepfe[i].haar = Self.haare[i]; a.koepfe[i].offen = 1 }; return a }
+
+    /// In der Serie haben zwei die Plätze getauscht: Es zählt das Gesicht, nicht der Platz
+    @Test func platzGetauscht() throws {
+        let a = bunt(); var b = a; b.saat = 9; b.koepfe[0].haar = a.koepfe[1].haar; b.koepfe[1].haar = a.koepfe[0].haar
+        let f = [a, b].map(rendere), m = try Montage(f, grund: 0, merkmal: nachHaar), g = try findeGesichter(f[1])
+        #expect(m.personen.map { $0.kandidaten.count }.last == 1)
+        for (i, j) in [(0, 1), (1, 0)] { for k in m.personen[i].kandidaten { #expect(abs(k.gesicht.midX - g[j].rahmen.midX) < 2, "Person \(i + 1)") } }
+    }
+    /// Steht am selben Platz oder in der anderen Serie nur jemand anderes, wird niemand vorgeschlagen
+    @Test(arguments: [false, true]) func niemandAnderes(fremd: Bool) throws {
+        let a = bunt(); var b = a; b.saat = 9; b.koepfe[2].haar = a.koepfe[0].haar; b.koepfe[0].haar = a.koepfe[1].haar
+        let f = [a, b].map(rendere), r = anteil(try findeGesichter(f[0])[2].rahmen, f[0])
+        let m = try Montage(f, gesicht: r, fremd: fremd ? [1] : [], merkmal: nachHaar); #expect(m.personen[0].kandidaten.isEmpty && m.personen[0].gewaehlt == nil)
+        #expect(try Montage(f, grund: 0, merkmal: nachHaar).personen[2].kandidaten.isEmpty)
+        // Hat der Mensch die Stelle selbst gezeigt, gilt sie
+        #expect(try Montage(f, gesicht: r, orte: [1: r], fremd: fremd ? [1] : [], merkmal: nachHaar).personen[0].kandidaten.count == 1)
+    }
+    @Test func zuordnung() {
+        typealias W = Wiedererkennen
+        func v(_ x: Float, _ y: Float) -> W.Merkmal { [x, y, max(0, 1 - x * x - y * y).squareRoot()] }
+        func ordne(_ a: [W.Merkmal?], _ b: [W.Merkmal?], _ platz: [Int?]) -> [Int?] { W.ordne(a, b, platz: platz).map { $0?.stelle } }
+        let a = v(1, 0), b = v(0, 1)
+        #expect(ordne([a, b], [b, a], [0, 1]) == [1, 0] && ordne([a, b], [b], [0, nil]) == [nil, 0])
+        // Halb ähnlich reicht nur am erwarteten Platz und gilt als unsicher
+        let halb = v(0.4, 0); #expect(ordne([a], [halb], [nil]) == [nil] && ordne([a], [halb], [0]) == [0] && W.ordne([a], [halb], platz: [0])[0]?.sicher == false && ordne([a], [v(0.3, 0)], [0]) == [nil])
+        // Geschwister: Das Gesicht gleicht dem anderen deutlich mehr, auch wenn der schon ein Gesicht hat
+        #expect(ordne([a, b], [v(0.5, 0.8), b], [0, 1]) == [nil, 1])
+        // Ohne Vergleich zählt nur der Platz
+        #expect(ordne([nil, b], [a, nil], [0, nil]) == [0, nil] && W.ordne([nil], [a], platz: [0])[0]?.sicher == false && ordne([], [a], []) == [])
+    }
+    /// Das Netz liegt bei, und eine andere Mimik, Lage oder Größe ändert wenig
+    @Test func netzErkenntWieder() throws {
+        let b = gruppe().map(rendere), g = try b.map { try findeGesichter($0) }, x = try #require(Wiedererkennen.merkmal(b[0], g[0][0]))
+        #expect(x.count == 128 && abs(Wiedererkennen.gleicht(x, x) - 1) < 1e-4)
+        let klein = skaliert(b[0], 0.5), k = try findeGesichter(klein); #expect(Wiedererkennen.gleicht(x, try #require(Wiedererkennen.merkmal(klein, k[0]))) > 0.8)
+        for f in 1..<3 { #expect(Wiedererkennen.gleicht(x, try #require(Wiedererkennen.merkmal(b[f], g[f][0]))) > 0.7) }
+        var winzig = g[0][0]; winzig.rahmen.size.width = 20; #expect(Wiedererkennen.merkmal(b[0], winzig) == nil)
+    }
+    /// Beim Sichern wird genau das Gewählte eingesetzt und nichts anderes
+    @Test func genauDiese() throws {
+        let b = gruppe().map(rendere), g = try b.map { try findeGesichter($0) }, o = anteil(g[0][2].rahmen, b[0]), q = anteil(g[1][2].rahmen, b[1])
+        let m = try Montage(b, tausche: [(o, 1, q)]); #expect(m.personen.map { $0.kandidaten.count } == [0, 0, 1] && m.personen[2].gewaehlt == 1)
+        #expect(try findeGesichter(m.ergebnis()).allSatisfy { $0.offen > Montage.offenGenug })
+        #expect(try Montage(b, tausche: [(CGRect(x: 0.01, y: 0.9, width: 0.02, height: 0.02), 1, q)]).personen.allSatisfy(\.kandidaten.isEmpty))
+    }
+
     @Test func wiederfinden() throws {
         let b = gruppe().map(rendere), g = try b.map { try findeGesichter($0) }, t = Date()
         for i in 0..<3 { for f in 1..<3 {

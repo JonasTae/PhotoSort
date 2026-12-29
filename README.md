@@ -78,3 +78,7 @@ and how to run the tests. The code is written in German, but you are free to use
 ## License
 
 [GPL 3.0](LICENSE)
+
+To tell people apart when swapping faces, PhotoSort includes the model
+[SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) from the OpenCV Model Zoo, licensed under
+[Apache 2.0](Bau/SFace.LICENSE). It was converted to Core ML and its weights were reduced to 8 bits.

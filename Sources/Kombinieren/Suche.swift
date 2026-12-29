@@ -57,6 +57,8 @@ public enum Suche {
             if let vorn = try? findeGesichter(a, alle: true), let hinten = try? findeGesichter(b, alle: true) {
                 for (i, j) in ordneZu(vorn, hinten).enumerated() { if let j, simd_distance(hinten[j].mitte, g.mitte) < 0.4 * g.breite, simd_distance(vorn[i].mitte, P(feld.midX, feld.midY)) > 0.5 * feld.width { return nil } }
             }
+            // Sieht es klar nach jemand anderem aus, ist sie es nicht
+            if let v = try? findeGesicht(a, bei: feld, erzwungen: false), let x = Wiedererkennen.merkmal(a, v), let y = Wiedererkennen.merkmal(b, g), Wiedererkennen.gleicht(x, y) < 0.25 { return nil }
             return norm(g.rahmen, BW, BH)
         }
         return beste.wert > 0.6 ? hier.intersection(CGRect(x: 0, y: 0, width: 1, height: 1)) : nil

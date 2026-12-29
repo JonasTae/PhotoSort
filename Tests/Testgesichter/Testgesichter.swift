@@ -8,7 +8,7 @@ import simd
 public struct Kopf: Sendable {
     public var x = 0.5, y = 0.42, r = 0.16          // Mitte und halbe Kopfhöhe, bezogen auf Bildbreite, -höhe und kurze Seite
     public var offen = 1.0                          // Augen: 0 zu, 1 offen
-    public var lacht = 0.5, gier = 0.0, neigung = 0.0
+    public var lacht = 0.5, gier = 0.0, neigung = 0.0, nicken = 0.0
     public var haut = SIMD3(0.86, 0.66, 0.54), haar = SIMD3(0.20, 0.13, 0.09), kleid = SIMD3(0.25, 0.4, 0.55), iris = SIMD3(0.28, 0.2, 0.12)
     public var breit = 0.74
     public var lichtVon = -0.45                     // Hauptlicht: links negativ, rechts positiv
@@ -58,16 +58,18 @@ private func kopffarbe(_ u: Double, _ v: Double, _ k: Kopf) -> (SIMD3<Double>, D
     let haar = k.haar * (0.55 + 0.75 * strich) * (0.75 + 0.45 * stufe(-0.6, 0.9, v - 0.3 * u))
     // Blickrichtung: gedrehte Fläche in wenigen Schritten suchen
     let c = cos(k.gier), s = sin(k.gier)
-    var x = u
-    for _ in 0..<8 { x = (u - s * (hoehe(x, v, k) - 0.35)) / c }
+    let cn = cos(k.nicken), sn = sin(k.nicken), v0 = v
+    var x = u, v = v
+    for _ in 0..<8 { let h = hoehe(x, v, k) - 0.35; x = (u - s * h) / c; v = (v0 - sn * h) / cn }
     let b = k.breit * (v < 0 ? 1 - 0.24 * v * v : 1), rand = x * x / (b * b) + v * v
     let gesicht = 1 - stufe(0.965, 1.0, rand)
-    let haardeck = 1 - stufe(1.0, 1.03, haarrand + (v < -0.25 ? (-0.25 - v) * 2.2 : 0))
+    let haardeck = 1 - stufe(1.0, 1.03, haarrand + (v0 < -0.25 ? (-0.25 - v0) * 2.2 : 0))
     if gesicht <= 0 { return haardeck > 0 ? (haar, haardeck) : nil }
 
     let y = v, e = 0.004
     var n = simd_normalize(SIMD3(-(hoehe(x + e, y, k) - hoehe(x - e, y, k)) / (2 * e), -(hoehe(x, y + e, k) - hoehe(x, y - e, k)) / (2 * e), 1))
     n = simd_normalize(SIMD3(n.x * c + n.z * s, n.y, n.z * c - n.x * s))
+    n = simd_normalize(SIMD3(n.x, n.y * cn + n.z * sn, n.z * cn - n.y * sn))
     let kl = simd_normalize(SIMD3(k.lichtVon, 0.6, 0.75)), fl = simd_normalize(SIMD3(0.7, 0.1, 0.6))
     let diffus = 0.36 + 0.62 * max(0, simd_dot(n, kl)) + 0.2 * max(0, simd_dot(n, fl)), glanz = pow(max(0, simd_dot(n, simd_normalize(kl + SIMD3(0, 0, 1)))), 28) * 0.10
     let a = abs(x), seite = x < 0 ? -1.0 : 1.0

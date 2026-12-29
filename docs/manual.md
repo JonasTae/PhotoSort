@@ -93,6 +93,11 @@ open eyes is already selected. Everything is calculated on your Mac and nothing 
 On the left you see the whole photo, on the right a close-up of the face in question. Press the **space bar** at any time to
 switch between before and after.
 
+If the head is turned or tilted differently in the other photo, PhotoSort compensates for that, and it also matches light,
+sharpness and noise. This works well for small differences. If the head is turned far to the side, look closely at the nose, or
+pick a different face. **Whole Face** and **Eyes Only** decide what is swapped. PhotoSort suggests one of them, and you can
+choose for each person. With **Eyes Only**, the mouth and chin stay as they are in this photo.
+
 **Save as New Photo** puts the picture together from the originals at full resolution and adds it to the album,
 with the same capture time. The originals stay as they are. This works with the Photos app, Immich, folders, Synology and QNAP.
 
@@ -107,7 +112,8 @@ green means smiling, eyes open and well captured, yellow means eyes open without
 People in the background only get their outline when you point at the photo. Faces that you pointed out yourself stay white.
 
 - **Find Another Face** (right-click a face): PhotoSort looks for the same person in the series and on photos up to two
-  minutes before and after, and shows all versions by rank. The result is added to the album as a new photo. If the face comes from a different series, check that it really is the same person.
+  minutes before and after, and shows all versions by rank. The result is added to the album as a new photo. PhotoSort
+  only suggests faces it recognizes as the same person. If it is not quite sure, it says so.
 - **Add Face Here** (right-click anywhere else): for faces that were not recognized. PhotoSort immediately looks for it
   on the other photos of the series and shows it next to them. Where it is missing, point it out with a right-click.
 - Added frames can be made larger or smaller and removed with a right-click. They do not count towards the points.

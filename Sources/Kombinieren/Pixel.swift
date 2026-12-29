@@ -66,6 +66,38 @@ struct Feld: Sendable {
         let u = (p.x - Double(x0)) / Double(k) - 0.5, v = (p.y - Double(y0)) / Double(k) - 0.5, i = Int(u.rounded(.down)), j = Int(v.rounded(.down)), a = Float(u - Double(i)), b = Float(v - Double(j))
         return (punkt(i, j) * (1 - a) + punkt(i + 1, j) * a) * (1 - b) + (punkt(i, j + 1) * (1 - a) + punkt(i + 1, j + 1) * a) * b
     }
+    /// Weichgezeichnet über etwa `r` Pixel des ganzen Fotos: dreimal der Mittelwert der Umgebung. Der vierte Wert zählt als Gewicht.
+    func weich(_ r: Double) -> Feld {
+        let n = max(1, Int((r / Double(k)).rounded())), teil = 1 / Float(2 * n + 1), (w, h) = (w, h); var f = self, g = self
+        f.px.withUnsafeMutableBufferPointer { a in g.px.withUnsafeMutableBufferPointer { b in
+            nonisolated(unsafe) let a = a, b = b
+            for _ in 0..<3 {
+                DispatchQueue.concurrentPerform(iterations: h) { j in
+                    let o = j * w; var s = F4.zero; for i in 0..<min(n, w) { s += a[o + i] }
+                    for i in 0..<w { if i + n < w { s += a[o + i + n] }; if i > n { s -= a[o + i - n - 1] }; b[o + i] = s * teil }
+                }
+                // Senkrecht in schmalen Streifen, Zeile für Zeile, das schont den Speicher
+                DispatchQueue.concurrentPerform(iterations: (w + 63) / 64) { q in
+                    let von = q * 64, bis = min(w, von + 64)
+                    withUnsafeTemporaryAllocation(of: F4.self, capacity: 64) { s in
+                        s.initialize(repeating: .zero)
+                        for j in 0..<min(n, h) { for i in von..<bis { s[i - von] += b[j * w + i] } }
+                        for j in 0..<h { for i in von..<bis {
+                            if j + n < h { s[i - von] += b[(j + n) * w + i] }; if j > n { s[i - von] -= b[(j - n - 1) * w + i] }
+                            a[j * w + i] = s[i - von] * teil
+                        } }
+                    }
+                }
+            }
+        } }
+        return f
+    }
+    /// Nur die Zeichnung: Helligkeit im Verhältnis zur Umgebung. Licht und Schatten fallen heraus.
+    func zeichnung(_ r: Double) -> Feld {
+        var f = self; for i in f.px.indices { let v = Float(hell(f.px[i])); f.px[i] = F4(v, v, v, 1) }
+        let m = f.weich(r); for i in f.px.indices { let u = m.px[i].x / max(0.01, m.px[i].w), v = (f.px[i].x - u) / (u + 0.08); f.px[i] = F4(v, v, v, 0) }
+        return f
+    }
     /// Kubisch, damit das eingesetzte Gesicht nicht weicher wird
     @inline(__always) func scharf(_ p: P) -> F4 {
         let u = (p.x - Double(x0)) / Double(k) - 0.5, v = (p.y - Double(y0)) / Double(k) - 0.5, i = Int(u.rounded(.down)), j = Int(v.rounded(.down))
