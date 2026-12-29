@@ -1,11 +1,9 @@
 name: CodeQL
 
+# Only for a new release (tag v1.1 and so on) or when started by hand
 on:
   push:
-    branches: [main]
-  pull_request:
-  schedule:
-    - cron: "20 4 * * 1"
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -33,6 +31,9 @@ jobs:
       - uses: github/codeql-action/analyze@v4
         with:
           category: actions
+          # List the results under main, not under the tag
+          ref: refs/heads/main
+          sha: ${{ github.sha }}
 
   swift:
     # CodeQL does not support Xcode 27 yet
@@ -54,3 +55,5 @@ jobs:
       - uses: github/codeql-action/analyze@v4
         with:
           category: swift
+          ref: refs/heads/main
+          sha: ${{ github.sha }}

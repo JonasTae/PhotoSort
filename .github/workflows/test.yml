@@ -1,9 +1,9 @@
 name: Tests
 
+# Only for a new release (tag v1.1 and so on) or when started by hand
 on:
   push:
-    branches: [main]
-  pull_request:
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
