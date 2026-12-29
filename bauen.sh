@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Baut PhotoSort.app.
 #   --installieren  legt sie in den Ordner „Programme“
-#   --paket         packt sie als ZIP für ein Release
+#   --paket         packt sie als DMG für ein Release
 set -e
 cd "${0:a:h}"
 bau=(-c release --product PhotoSort)
@@ -18,27 +18,15 @@ cp docs/manual.md "$app/Contents/Resources/en.lproj/manual.md"
 cp docs/manual.de.md "$app/Contents/Resources/de.lproj/manual.md"
 xcrun actool Bau/PhotoSort.icon --compile "$app/Contents/Resources" --app-icon PhotoSort --platform macosx \
   --minimum-deployment-target 26.0 --output-partial-info-plist .build/icon.plist --errors --output-format human-readable-text >/dev/null
-zertifikat() { security find-identity -v -p codesigning | sed -n "s/.*\"\($1: .*\)\"/\1/p" | head -1 }
 if [[ "$1" == "--paket" ]]; then
-  # Mit einer Developer ID wird das Paket bei Apple beglaubigt, sonst muss man die App beim ersten Start selbst freigeben.
-  # Einmal vorher: xcrun notarytool store-credentials PhotoSort
-  wer=$(zertifikat "Developer ID Application")
-  zip=".build/PhotoSort-$(plutil -extract CFBundleShortVersionString raw Bau/Info.plist).zip"
-  if [[ -n "$wer" ]]; then
-    codesign --force --timestamp --options runtime --entitlements Bau/Rechte.plist --sign "$wer" "$app"
-    ditto -c -k --keepParent "$app" "$zip"
-    xcrun notarytool submit "$zip" --keychain-profile PhotoSort --wait
-    xcrun stapler staple "$app"
-  else
-    codesign --force --options runtime --entitlements Bau/Rechte.plist --sign - "$app"
-    echo "Keine Developer ID gefunden, das Paket ist nicht beglaubigt."
-  fi
-  rm -f "$zip"; ditto -c -k --keepParent "$app" "$zip"
-  echo "Fertig: ${zip:a}"; shasum -a 256 "$zip"
+  codesign --force --options runtime --entitlements Bau/Rechte.plist --sign - "$app"
+  dmg=".build/PhotoSort-$(plutil -extract CFBundleShortVersionString raw Bau/Info.plist).dmg"
+  Bau/dmg.sh "$app" "$dmg"
+  echo "Fertig: ${dmg:a}"; shasum -a 256 "$dmg"
   exit
 fi
 # Mit einem eigenen Entwicklerzertifikat bleibt die Erlaubnis für die Fotos-App auch nach dem nächsten Bauen gültig
-wer=$(zertifikat "Apple Development")
+wer=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development: .*\)"/\1/p' | head -1)
 codesign --force --options runtime --entitlements Bau/Rechte.plist --sign "${wer:--}" "$app"
 if [[ "$1" == "--installieren" ]]; then
   ziel="/Applications/PhotoSort.app"
