@@ -57,8 +57,14 @@ nachgespielten Gerät. Probiere sie zuerst mit einem Testalbum aus.
 - **Vergleich**: Die Fotos stehen nach Punkten sortiert nebeneinander, immer vollständig. Ein Klick schaltet zwischen
   „Behalten“ (grüner Rand) und „Raus“ um. **Fertig, weiter** bestätigt die Serie.
 - **Gesichter**: Zeigst du auf ein Gesicht, erscheint es groß. Das Pfeilsymbol öffnet das ganze Foto, dort vergrößert ein Klick.
+- **Gemeinsam vergrößern**: Zieh auf dem Trackpad zwei Finger auseinander, oder klick mit rechts auf eine Stelle und wähle
+  **Alle Fotos hier vergrößern**. Dann zeigen alle Fotos der Serie dieselbe Stelle, auf Gesichtern dieselbe Person. Ziehen
+  verschiebt sie, Esc zeigt sie wieder ganz. Auch beim Blättern im großen Foto bleibt die Stelle. Abschalten lässt sich das
+  unter **Einstellungen**, **Allgemein**.
 - **Punkte**: Lächeln, offene Augen, Schärfe, gut getroffene Gesichter und Belichtung, je 0 bis 100. Der beste Wert der
   Serie ist blau. Das ist nur ein Vorschlag, die Gewichtung steht in den Einstellungen.
+- **Ohne Vorschlag entscheiden**: Unter **Einstellungen**, **Bewertung** blendest du Vorschlag und Punkte aus. Die Fotos stehen
+  dann in der Reihenfolge der Aufnahme, und was du nicht abwählst, bleibt.
 - **Kopien**, etwa kleinere aus WhatsApp, erkennt die App und merkt sie für „Raus“ vor.
 - **Geschützte Fotos** bleiben immer und haben einen dicken hellorangen Rand. Welche das sind, bestimmst du mit einem Text
   im Dateinamen, zum Beispiel deinem Nachnamen, unter **Einstellungen**, **Aussortieren**. Serien nur aus solchen Fotos
@@ -144,6 +150,9 @@ nur vor dem Papierkorb und dem endgültigen Löschen. Statt des Standards geht:
   nicht nur aus dem Album. Hat ein Netzlaufwerk oder dein Immich keinen Papierkorb, bleibt alles, wie es ist.
 - **Endgültig löschen**: Ordner, Synology, QNAP und Immich (`asset.delete`). Das lässt sich nicht rückgängig machen.
 
+Wie viel Platz dadurch frei wird, sagt PhotoSort vorher, wenn du **Frei werdenden Speicher anzeigen** einschaltest. Bei der
+Fotos-App geht das ab macOS 27. Nennt eine Quelle keine Dateigrößen, fehlt die Angabe.
+
 Einzelne Fotos holst du in ihrer Serie zurück. **Album**, **Entfernte Fotos zurückholen** macht das ganze letzte Entfernen
 rückgängig, mehrmals auch die davor.
 Fotos im Papierkorb holt PhotoSort nur bei Immich selbst zurück, sonst findest du sie im Papierkorb des Mac oder in der
@@ -171,6 +180,12 @@ Dateien. Passwörter und API-Schlüssel deiner Server liegen im Schlüsselbund d
 Wie viel Platz das braucht, steht unter **Einstellungen**, **Allgemein**. Dort kannst du auch die Vorschaubilder löschen.
 Deine Auswahl bleibt, und die Bilder lädt PhotoSort beim nächsten Öffnen neu. Die Bilder aussortierter Fotos bleiben dabei
 liegen, damit du sie später noch zurückholen kannst. Gelöscht werden sie erst, wenn du die Quelle entfernst.
+
+## Neue Versionen
+
+Von selbst fragt PhotoSort nicht nach. Unter **Einstellungen**, **Allgemein** kannst du **Auf neue Versionen hinweisen**
+einschalten. Dann fragt die App beim Start höchstens einmal am Tag bei GitHub nach und zeigt eine neue Version auf der
+Startseite. Einzeln geht es im Menü **PhotoSort** mit **Nach neuer Version suchen**. Laden und installieren musst du sie selbst.
 
 ## Für Entwickler
 

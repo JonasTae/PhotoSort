@@ -5,6 +5,7 @@ struct StartAnsicht: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 34) {
+                if let v = modell.neueVersion { NeueVersion(version: v) }
                 if modell.album != nil { Aktuell() } else { Willkommen() }
                 Zuletzt()
                 Neue()
@@ -12,6 +13,19 @@ struct StartAnsicht: View {
         }
     }
     static func andere(_ m: Modell) -> [AlbumInfo] { QuellenID.gebaute.flatMap { m.alben[$0] ?? [] }.filter { $0.id != m.album?.id } }
+}
+
+private struct NeueVersion: View {
+    let version: String
+    @Environment(Modell.self) private var modell
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.down.circle").font(.title2).foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 1) { Text("PhotoSort \(version) ist da").fontWeight(.semibold); Text("Du hast Version \(modell.version).").font(.callout).foregroundStyle(.secondary) }
+            Spacer()
+            Button("Zur Download-Seite") { NSWorkspace.shared.open(Version.seite) }.buttonStyle(.glass)
+        }.padding(.horizontal, 18).padding(.vertical, 12).background(Color.primary.opacity(0.045), in: .rect(cornerRadius: 18))
+    }
 }
 
 private struct Willkommen: View {

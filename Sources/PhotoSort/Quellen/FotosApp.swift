@@ -82,9 +82,13 @@ final class FotosApp: Quelle, @unchecked Sendable {
         }
     }
     private func angabe(_ p: PHAsset, _ iso: ISO8601DateFormatter) -> Foto {
-        let dateien = PHAssetResource.assetResources(for: p)
-        return Foto(id: Self.kurz(p.localIdentifier), name: (dateien.first { $0.type == .photo } ?? dateien.first)?.originalFilename ?? "",
-                    zeit: p.creationDate.map(iso.string) ?? "", breite: p.pixelWidth, hoehe: p.pixelHeight, favorit: p.isFavorite ? true : nil)
+        let dateien = PHAssetResource.assetResources(for: p), haupt = dateien.first { $0.type == .photo } ?? dateien.first
+        var bytes: Int?
+        #if compiler(>=6.4)                          // Die Größe nennt PhotoKit erst ab macOS 27, ältere Xcode-Versionen kennen sie nicht
+        if #available(macOS 27, *) { bytes = haupt?.dataSize.flatMap { $0 > 0 ? $0 : nil } }
+        #endif
+        return Foto(id: Self.kurz(p.localIdentifier), name: haupt?.originalFilename ?? "",
+                    zeit: p.creationDate.map(iso.string) ?? "", breite: p.pixelWidth, hoehe: p.pixelHeight, bytes: bytes, favorit: p.isFavorite ? true : nil)
     }
     func favoriten(_ fotos: [Foto]) throws -> Set<String> {
         guard Self.erlaubnis() == .verbunden else { throw Fehler("PhotoSort darf nicht auf deine Fotos zugreifen.") }

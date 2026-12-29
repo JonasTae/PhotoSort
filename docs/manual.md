@@ -58,8 +58,13 @@ simulated device. Try them with a test album first.
 - **Comparing**: the photos are shown side by side, sorted by points and never cropped. A click switches between
   “Keep” (green frame) and “Rejected”. **Done, Next** confirms the series.
 - **Faces**: point at a face to see it large. The arrow button opens the whole photo, where a click zooms in.
+- **Zooming together**: spread two fingers on the trackpad, or right-click a spot and choose **Zoom All Photos In Here**. All
+  photos of the series then show the same spot, and on faces the same person. Drag to move them, press Esc to see them in full
+  again. The spot also stays when you step through the large photos. You can turn this off under **Settings**, **General**.
 - **Points**: smile, open eyes, sharpness, well captured faces and exposure, each from 0 to 100. The best value in the
   series is blue. This is only a suggestion, and you can change how much each quality counts in Settings.
+- **Deciding without a suggestion**: under **Settings**, **Rating** you can hide the suggestion and the points. The photos are
+  then shown in the order they were taken, and whatever you do not reject is kept.
 - **Copies**, such as smaller ones from WhatsApp, are recognized and marked to be rejected.
 - **Protected photos** are always kept and have a thick light orange frame. You choose them with a text in the file name,
   for example your last name, under **Settings**, **Rejected Photos**. Series that only contain such photos are not shown.
@@ -143,6 +148,9 @@ every time, only before moving photos to the trash or deleting them permanently.
   not only from the album. If a network drive or your Immich has no trash, everything stays as it is.
 - **Delete permanently**: folders, Synology, QNAP and Immich (`asset.delete`). This cannot be undone.
 
+If you turn on **Show how much space is freed**, PhotoSort tells you beforehand. For the Photos app this needs macOS 27.
+If a source does not report file sizes, nothing is shown.
+
 Bring back single photos in their series. **Album**, **Bring Back Removed Photos** undoes the whole last removal, and the
 ones before it if you repeat it.
 PhotoSort can only bring photos back from the trash in Immich. Otherwise you will find them in the trash of your Mac or in the
@@ -170,6 +178,12 @@ files. The passwords and API keys of your servers are in the Mac keychain.
 **Settings**, **General** shows how much space this takes. You can also delete the previews there.
 Your selection is kept, and PhotoSort loads the images again the next time you open an album. The images of rejected photos
 stay so that you can still bring them back later. They are only deleted when you remove the source.
+
+## New versions
+
+PhotoSort does not check on its own. Under **Settings**, **General** you can turn on **Tell me about new versions**. The app
+then asks GitHub when it starts, at most once a day, and shows a new version on the start page. To check just once, choose
+**Check for a New Version** in the **PhotoSort** menu. You download and install it yourself.
 
 ## For developers
 

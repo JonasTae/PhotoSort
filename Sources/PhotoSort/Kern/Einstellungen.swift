@@ -29,6 +29,8 @@ struct EinstellungenDatei: Codable, Equatable {
         var thema = "auto"
         var einzeln = false
         var gesichterfarben = false             // Rand um jedes Gesicht, grün bis rot
+        var gemeinsam = true                    // Vergrößern gilt für alle Fotos der Serie
+        var blind = false                       // ohne Vorschlag und Punkte entscheiden
         init() {}
         init(from d: Decoder) throws {
             let c = try d.container(keyedBy: CodingKeys.self)
@@ -36,6 +38,8 @@ struct EinstellungenDatei: Codable, Equatable {
             thema = try c.decodeIfPresent(String.self, forKey: .thema) ?? "auto"
             einzeln = try c.decodeIfPresent(Bool.self, forKey: .einzeln) ?? false
             gesichterfarben = try c.decodeIfPresent(Bool.self, forKey: .gesichterfarben) ?? false
+            gemeinsam = try c.decodeIfPresent(Bool.self, forKey: .gemeinsam) ?? true
+            blind = try c.decodeIfPresent(Bool.self, forKey: .blind) ?? false
         }
     }
     struct Seite: Codable, Equatable {
@@ -56,6 +60,10 @@ struct EinstellungenDatei: Codable, Equatable {
     var geschuetzt = ""
     var favoriten = true                        // Favoriten sind geschützt
     var mitteilen = true                        // Mitteilung, wenn im Hintergrund etwas Längeres fertig ist
+    var speicherplatz = false                   // vor dem Löschen sagen, wie viel Platz frei wird
+    var versionen = false                       // bei GitHub nach neuen Versionen fragen
+    var versionGefragt: Double?                 // wann zuletzt, in Sekunden seit 1970
+    var versionNeueste: String?                 // was GitHub zuletzt genannt hat
     var aussortieren: [String: String] = [:]    // Quelle -> Aktion, nur was vom Standard abweicht
     var kamera = false                          // iPhone und Kamera stehen in der Seitenleiste
     var fotosAus = false                        // Fotos-App aus der Seitenleiste genommen, die Erlaubnis von macOS bleibt
@@ -70,6 +78,10 @@ struct EinstellungenDatei: Codable, Equatable {
         geschuetzt = try c.decodeIfPresent(String.self, forKey: .geschuetzt) ?? ""
         favoriten = try c.decodeIfPresent(Bool.self, forKey: .favoriten) ?? true
         mitteilen = try c.decodeIfPresent(Bool.self, forKey: .mitteilen) ?? true
+        speicherplatz = try c.decodeIfPresent(Bool.self, forKey: .speicherplatz) ?? false
+        versionen = try c.decodeIfPresent(Bool.self, forKey: .versionen) ?? false
+        versionGefragt = try c.decodeIfPresent(Double.self, forKey: .versionGefragt)
+        versionNeueste = try c.decodeIfPresent(String.self, forKey: .versionNeueste)
         aussortieren = try c.decodeIfPresent([String: String].self, forKey: .aussortieren) ?? [:]
         kamera = try c.decodeIfPresent(Bool.self, forKey: .kamera) ?? false
         fotosAus = try c.decodeIfPresent(Bool.self, forKey: .fotosAus) ?? false

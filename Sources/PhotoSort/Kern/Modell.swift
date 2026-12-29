@@ -39,7 +39,7 @@ enum Filter: String, CaseIterable, Identifiable {
     @ObservationIgnored private var einstSperre = false          // Datei war nicht lesbar: nie überschreiben
     @ObservationIgnored private var einstTimer: Task<Void, Never>?
 
-    var ort = Ort.start { didSet { if ort != oldValue { grossZu(); ausschnitt = nil } } }
+    var ort = Ort.start { didSet { if ort != oldValue { grossZu(); ausschnitt = nil; blick = nil } } }
     var job: Job? { didSet { if job != oldValue { Mitteilung.fortschritt(job.flatMap { $0.gesamt > 0 ? Double($0.n) / Double($0.gesamt) : nil }) } } }
     var arbeitet: String?                                        // kurzer Text, solange eine Änderung läuft
     var abbruch: Kasten<Bool>?                                   // gesetzt, wenn sich diese Arbeit abbrechen lässt
@@ -69,7 +69,8 @@ enum Filter: String, CaseIterable, Identifiable {
     private var frueher: Set<String> = []                        // davon in diesem Durchgang noch nicht angefasst
     @ObservationIgnored private var neuerDurchgang = false
 
-    var aktuell = 0                                              // Stelle in alleSerien
+    var aktuell = 0 { didSet { if aktuell != oldValue { blick = nil } } }      // Stelle in alleSerien
+    var blick: Blick?                                            // vergrößerte Stelle in dieser Serie
     var fokus = 0
     var durch = false                                            // alles durchgesehen
     var gross = false                                            // Großansicht offen
@@ -97,6 +98,7 @@ enum Filter: String, CaseIterable, Identifiable {
         if !einstSperre, FileManager.default.fileExists(atPath: Ablage.einstellungen.path) { aufraeumen() }
         if let z = try? JSONDatei.lies(Ablage.Zuletzt.self, Ablage.zuletzt), let id = z.album_id, einst.kennt(z.quelle ?? .immich, id) { anfang = Task { await lokalOeffnen(id) } }
         for q in eingerichtete where q != .kamera { albenHolen(q) }
+        versionPruefen()
     }
 
     @ObservationIgnored private var anfang: Task<Void, Never>?
@@ -113,6 +115,9 @@ enum Filter: String, CaseIterable, Identifiable {
     private func einstGeaendert(_ alt: EinstellungenDatei) {
         guard !einstSperre else { return }
         if alt.seite.ansicht.thema != einst.seite.ansicht.thema { themaSetzen() }
+        if alt.seite.ansicht.gemeinsam != einst.seite.ansicht.gemeinsam { blick = nil }
+        if alt.seite.ansicht.blind != einst.seite.ansicht.blind { blick = nil; rechnen() }
+        if einst.versionen, !alt.versionen { versionPruefen(sofort: true) }
         if alt.seite.cfg != einst.seite.cfg { regelTimer?.cancel(); regelTimer = Task { try? await Task.sleep(for: .milliseconds(120)); if !Task.isCancelled { rechnen() } } }
         if alt.schutz != einst.schutz {
             let s = einst.schutz
@@ -143,6 +148,30 @@ enum Filter: String, CaseIterable, Identifiable {
         let id = UUID()
         withAnimation(.snappy) { hinweis = (t, id) }
         Task { try? await Task.sleep(for: .seconds(sekunden)); if hinweis?.id == id { withAnimation(.snappy) { hinweis = nil } } }
+    }
+
+    // MARK: Neue Versionen
+
+    @ObservationIgnored var version = Version.hier               // die laufende
+    @ObservationIgnored var versionHolen: @Sendable () async throws -> String = { try await Version.hole() }
+    @ObservationIgnored private var versionFragt = false
+    /// Steht auf der Startseite, solange der Hinweis eingeschaltet ist
+    var neueVersion: String? { einst.versionen ? einst.versionNeueste.flatMap { Version.neuer($0, als: version) ? $0 : nil } : nil }
+    /// Von selbst nur, wenn es eingeschaltet ist, und höchstens einmal am Tag. Klappt es nicht, bleibt das still.
+    func versionPruefen(sofort: Bool = false, vonHand: Bool = false) {
+        let jetzt = Date().timeIntervalSince1970
+        guard !versionFragt, !version.isEmpty, vonHand || einst.versionen, vonHand || sofort || abs(jetzt - (einst.versionGefragt ?? 0)) > 86_400 else { return }
+        versionFragt = true
+        Task {
+            defer { versionFragt = false }
+            do {
+                let v = try await versionHolen()
+                einst.versionGefragt = jetzt; einst.versionNeueste = v
+                guard vonHand else { return }
+                if !Version.neuer(v, als: version) { hinweisen(L("PhotoSort \(version) ist die neueste Version."), 5) }
+                else if frage == nil { frage = Rueckfrage(titel: L("PhotoSort \(v) ist da"), text: L("Du hast Version \(version)."), knopf: L("Zur Download-Seite")) { NSWorkspace.shared.open(Version.seite) } }
+            } catch { if vonHand { hinweisen(L("Die neueste Version ließ sich nicht abfragen. \(meldung(error))"), 7) } }
+        }
     }
 
     // MARK: Quellen
@@ -215,7 +244,7 @@ enum Filter: String, CaseIterable, Identifiable {
         nachladen?.halt.aendere { $0 = true }; nachladen = nil
         entTimer?.cancel(); entTimer = nil; regelTimer?.cancel()
         bereich = nil; album = nil; alleBilder = []; augen = nil; alleSerien = []; ent = Entscheidungen(); serieVon = [:]; bildVon = [:]; sicherungen = []; gesehen = []; frueher = []
-        verlauf = []; zukunft = []; stellen = []; aktuell = 0; fokus = 0; durch = false; gross = false; ausschnitt = nil; blatt = nil
+        verlauf = []; zukunft = []; stellen = []; aktuell = 0; fokus = 0; durch = false; gross = false; ausschnitt = nil; blick = nil; blatt = nil
         if ort == .vergleich || ort == .uebersicht { ort = .start }
     }
     private func aufraeumen() {
@@ -529,7 +558,7 @@ enum Filter: String, CaseIterable, Identifiable {
         // Nur was sich wirklich zurückholen lässt: Stehen alle Fotos einer Sicherung noch im Album, wurde nichts entfernt
         let da = Set(a.fotos.map(\.id))
         sicherungen = b.offeneSicherungen().filter { u in (try? JSONDatei.lies(Sicherung.self, u)).map { !Set($0.entfernt).isSubset(of: da) } ?? false }
-        if !gleich { verlauf = []; zukunft = []; stellen = []; aktuell = 0; fokus = 0; durch = false; alleSerien = [] }
+        if !gleich { verlauf = []; zukunft = []; stellen = []; aktuell = 0; fokus = 0; durch = false; blick = nil; alleSerien = [] }
         uebernimm(s, behalten: gleich)
         for id in begleiter ?? [] { if let i = serieVon[id] { if serien.contains(where: { $0.id == alleSerien[i].id }) { aktuell = i; fokus = 0; break } } }
     }
@@ -541,7 +570,8 @@ enum Filter: String, CaseIterable, Identifiable {
         guard album != nil else { return }
         uebernimm(Serien.bilde(alleBilder, einst.seite.cfg, gruppen: ent.gruppen), behalten: true)
     }
-    private func uebernimm(_ s: [Serie], behalten: Bool) {
+    private func uebernimm(_ neu: [Serie], behalten: Bool) {
+        let s = blind ? neu.map(\.blind) : neu
         let vorher = alleSerien.indices.contains(aktuell) ? alleSerien[aktuell].id : nil
         alleSerien = s
         serieVon = [:]; bildVon = [:]
@@ -559,6 +589,7 @@ enum Filter: String, CaseIterable, Identifiable {
     // MARK: Was gerade gilt
 
     var mitEinzelnen: Bool { einst.seite.ansicht.einzeln }
+    var blind: Bool { einst.seite.ansicht.blind }
     private func zeigt(_ s: Serie) -> Bool { !s.nurGeschuetzt && (s.mehrere || mitEinzelnen) }
     private func zeigt(_ i: Int) -> Bool { alleSerien.indices.contains(i) && zeigt(alleSerien[i]) }
     /// Was durchgesehen wird: alle Serien, auf Wunsch auch Einzelfotos
@@ -571,7 +602,8 @@ enum Filter: String, CaseIterable, Identifiable {
         if p.entfernt { return ent.fotos[p.id]?.keep == true }        // zum Zurückholen vorgemerkt
         if let e = ent.fotos[p.id] { return e.keep }
         guard let i = serieVon[p.id], alleSerien[i].mehrere else { return true }
-        return alleSerien[i].bestes == p.id
+        guard let b = alleSerien[i].bestes else { return true }       // Ohne Vorschlag bleibt alles, bis jemand etwas anderes sagt
+        return b == p.id
     }
     func bestaetigt(_ p: Bild) -> Bool { ent.fotos[p.id]?.done == true }
     func istFertig(_ s: Serie) -> Bool { s.mehrere ? s.fotos.allSatisfy { $0.entfernt || $0.geschuetzt || bestaetigt($0) } : s.fotos[0].entfernt || bestaetigt(s.fotos[0]) }
@@ -597,6 +629,15 @@ enum Filter: String, CaseIterable, Identifiable {
     var anwendenName: String { aktion.knopf }
     /// Mit Punkten, wenn vorher noch etwas zu beantworten ist
     var anwendenTitel: String { aktion.loescht || aktion == .kopieren ? "\(aktion.knopf) …" : aktion.knopf }
+    /// Wie viel Platz frei wird. nil, wenn das nicht gewünscht ist, die Fotos erhalten bleiben oder keine Größe bekannt ist.
+    /// Mindestens, weil Begleitdateien und Videos von Live Photos dazukommen und manche Quelle nicht jede Größe nennt.
+    var platzText: String? {
+        guard einst.speicherplatz, aktion.loescht else { return nil }
+        let n = raus.reduce(Int64(0)) { $0 + Int64($1.foto.bytes ?? 0) }
+        guard n > 0 else { return nil }
+        let g = n.formatted(.byteCount(style: .file))
+        return aktion == .loeschen ? L("Dadurch werden mindestens \(g) frei.") : L("Zusammen belegen sie mindestens \(g). Frei wird der Platz erst, wenn der Papierkorb geleert ist.")
+    }
     /// Was mit den Fotos dieser Quelle dann genau geschieht
     var aktionText: String { info.weitere[aktion] ?? aktion.text }
     static let einstellbar = L("Was mit aussortierten Fotos geschieht, legst du in den Einstellungen unter „Aussortieren“ fest.")
@@ -663,7 +704,7 @@ enum Filter: String, CaseIterable, Identifiable {
     func wiederOeffnen(_ s: Serie) { aendere(Dictionary(uniqueKeysWithValues: s.da.compactMap { p in ent.fotos[p.id].map { (p.id, Entscheidung(keep: $0.keep, done: false)) } })) }
 
     func fertigWeiter() {
-        if let s = serie, zeigt(s), !s.da.isEmpty { aendere(Dictionary(uniqueKeysWithValues: s.da.map { ($0.id, Entscheidung(keep: behalten($0), done: true)) })) }
+        if let s = serie, zeigt(s), !s.da.isEmpty { aendere(Dictionary(uniqueKeysWithValues: s.da.map { ($0.id, Entscheidung(keep: behalten($0), done: true, blind: blind && !bestaetigt($0) ? true : ent.fotos[$0.id]?.blind)) })) }
         naechsteOffene()
     }
 
@@ -725,8 +766,28 @@ enum Filter: String, CaseIterable, Identifiable {
     func grossZu() {
         guard gross else { return }
         withAnimation(.snappy(duration: 0.2)) { gross = false }
+        blick = nil
         if let v = vorGross { aktuell = v; fokus = 0; vorGross = nil }        // Einzelfotos öffnen nur die Großansicht
     }
+
+    // MARK: Vergrößern
+
+    var gezoomt: Bool { (blick?.faktor ?? 1) > 1 }
+    /// Die vergrößerte Stelle, wie sie auf diesem Foto liegt. nil: Es ist ganz zu sehen.
+    func blick(auf p: Bild) -> Blick? {
+        guard let b = blick, let fotos = serie?.fotos else { return nil }
+        if b.bild == p.id { return b }
+        guard einst.seite.ansicht.gemeinsam, let von = fotos.first(where: { $0.id == b.bild }) else { return nil }
+        return Blick(faktor: b.faktor, ort: Blick.entsprechung(b.ort, von, p), bild: p.id)
+    }
+    /// Vergrößert um eine Stelle
+    func zoomen(_ p: Bild, _ ort: CGPoint) {
+        ausschnitt = nil
+        blick = Blick(faktor: 1, ort: Blick.klemme(ort), bild: p.id)
+        withAnimation(.snappy(duration: 0.25)) { blick?.faktor = Blick.nah }
+    }
+    /// Zurück zum ganzen Foto. Die Stelle bleibt, damit es sich um sie herum verkleinert.
+    func ganzZeigen() { withAnimation(.snappy(duration: 0.25)) { blick?.faktor = 1 } }
 
     // MARK: Am Album ändern
 
@@ -759,7 +820,7 @@ enum Filter: String, CaseIterable, Identifiable {
         guard !ids.isEmpty, darfAendern, arbeitet == nil else { return }
         if a.loescht, !bestaetigt {
             let n = anzahl(ids.count, "Foto", "Fotos")
-            frage = Rueckfrage(titel: a == .loeschen ? L("\(n) endgültig löschen?") : L("\(n) in den Papierkorb legen?"), text: [info.weitere[a], L("Betroffen sind nur Serien, die du mit „Fertig“ bestätigt hast."), Self.einstellbar].compactMap { $0 }.joined(separator: "\n\n"),
+            frage = Rueckfrage(titel: a == .loeschen ? L("\(n) endgültig löschen?") : L("\(n) in den Papierkorb legen?"), text: [info.weitere[a], platzText, L("Betroffen sind nur Serien, die du mit „Fertig“ bestätigt hast."), Self.einstellbar].compactMap { $0 }.joined(separator: "\n\n"),
                                knopf: a.knopf, gefahr: true) { [self] in anwenden(bestaetigt: true) }
             return
         }
@@ -942,6 +1003,7 @@ enum Filter: String, CaseIterable, Identifiable {
     }
     func drehen(_ p: Bild, _ grad: Int) {
         guard let s = serie else { return }
+        blick = nil
         let andere = s.fotos.map(\.id).filter { $0 != p.id }
         drehen([p.id: grad], begleiter: andere.isEmpty || gross ? [p.id] + andere : andere + [p.id]) { [self] in
             if let i = serie?.fotos.firstIndex(where: { $0.id == p.id }) { fokus = i; hinweisen(info.drehen == nil ? L("Gedreht, nur hier in PhotoSort.") : L("Gedreht. Ins Original kommt es über das Menü „Album“.")) }

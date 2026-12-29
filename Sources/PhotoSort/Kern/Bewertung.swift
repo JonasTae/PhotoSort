@@ -90,13 +90,23 @@ extension Gesicht {
 
 struct Serie: Identifiable, Equatable, Sendable {
     var fotos: [Bild]            // bestes zuerst
-    var bestes: String
+    var bestes: String?          // nil: Es wird ohne Vorschlag entschieden
     var id: String               // Kennung des frühesten Fotos
     var beginn: Date?
     var mehrere: Bool { fotos.count > 1 }
     var da: [Bild] { fotos.filter { !$0.entfernt } }        // noch im Album
     var nurGeschuetzt: Bool { fotos.allSatisfy(\.geschuetzt) }
     var vorschlag: Bild { fotos.first { $0.id == bestes } ?? fotos[0] }
+    /// Ohne Vorschlag und in der Reihenfolge der Aufnahme, denn auch die Reihenfolge nach Punkten würde ihn verraten
+    var blind: Serie {
+        var s = self; s.bestes = nil
+        s.fotos.sort { a, b in
+            if a.entfernt != b.entfernt { return b.entfernt }
+            let x = a.datum ?? .distantPast, y = b.datum ?? .distantPast
+            return x != y ? x < y : a.foto.name != b.foto.name ? a.foto.name.localizedStandardCompare(b.foto.name) == .orderedAscending : a.id < b.id
+        }
+        return s
+    }
 }
 
 private func klemme(_ v: Double, _ a: Double = 0, _ b: Double = 1) -> Double { max(a, min(b, v)) }

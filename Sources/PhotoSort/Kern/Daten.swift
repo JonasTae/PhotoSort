@@ -114,15 +114,17 @@ struct Bildanalyse: Codable, Sendable {
 struct Entscheidung: Codable, Equatable, Sendable {
     var keep: Bool
     var done: Bool
-    init(keep: Bool, done: Bool) { self.keep = keep; self.done = done }
+    var blind: Bool?             // ohne Vorschlag und Punkte bestätigt, sonst nil
+    init(keep: Bool, done: Bool, blind: Bool? = nil) { self.keep = keep; self.done = done; self.blind = blind }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
         keep = try c.decode(Bool.self, forKey: .keep)
         done = try c.decodeIfPresent(Bool.self, forKey: .done) ?? false
+        blind = try c.decodeIfPresent(Bool.self, forKey: .blind)
     }
 }
 
-/// entscheidungen.json: {Foto: {keep, done}, "_gruppen": {Foto: neue Serie ja/nein}, "_zusammengesetzt": [Foto]}
+/// entscheidungen.json: {Foto: {keep, done, blind}, "_gruppen": {Foto: neue Serie ja/nein}, "_zusammengesetzt": [Foto]}
 struct Entscheidungen: Codable, Equatable, Sendable {
     var fotos: [String: Entscheidung] = [:]
     var gruppen: [String: Bool] = [:]

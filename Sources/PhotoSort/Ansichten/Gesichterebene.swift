@@ -46,7 +46,8 @@ struct Gesichterebene: View {
             return NSHostingMenu(rootView: FotoMenue(modell: modell, serie: serie, bild: bild, ort: ort(p)))
         } }
     }
-    private var farbig: Bool { modell.einst.seite.ansicht.gesichterfarben }
+    /// Die Farben sind Bewertungen, beim blinden Entscheiden bleiben sie weg
+    private var farbig: Bool { modell.einst.seite.ansicht.gesichterfarben && !modell.blind }
     private func rahmen(_ f: Gesicht, _ l: CGRect) -> some View {
         let hier = f == an, w = f.w * l.width, h = f.h * l.height
         // Von Hand gezeigte Gesichter sind nicht gemessen, es sei denn, PhotoSort hat dasselbe auch selbst gefunden

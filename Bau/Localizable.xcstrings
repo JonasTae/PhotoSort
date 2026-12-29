@@ -1312,6 +1312,22 @@
         }
       }
     },
+    "%lld von %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of %lld"
+          }
+        }
+      }
+    },
     "%lld von %lld %@%@ fertig" : {
       "localizations" : {
         "de" : {
@@ -1920,6 +1936,38 @@
         }
       }
     },
+    "Alle Fotos hier vergrößern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Fotos hier vergrößern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom All Photos In Here"
+          }
+        }
+      }
+    },
+    "Alle Fotos wieder ganz zeigen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Fotos wieder ganz zeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All Photos in Full Again"
+          }
+        }
+      }
+    },
     "Alle behalten" : {
       "localizations" : {
         "de" : {
@@ -2460,6 +2508,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This server runs Nextcloud %lld. Albums need Nextcloud 25 or later. Please update the server."
+          }
+        }
+      }
+    },
+    "Auf neue Versionen hinweisen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf neue Versionen hinweisen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell me about new versions"
           }
         }
       }
@@ -3308,6 +3372,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Login code"
+          }
+        }
+      }
+    },
+    "Dadurch werden mindestens %@ frei." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dadurch werden mindestens %@ frei."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This frees up at least %@."
           }
         }
       }
@@ -4736,6 +4816,22 @@
         }
       }
     },
+    "Die Fotos stehen dann in der Reihenfolge der Aufnahme, und zu Beginn sind alle auf „Behalten“ gesetzt." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Fotos stehen dann in der Reihenfolge der Aufnahme, und zu Beginn sind alle auf „Behalten“ gesetzt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photos are then shown in the order they were taken, and all of them start out as “Keep”."
+          }
+        }
+      }
+    },
     "Die Fotos verschwinden aus dem Album und der normalen Ansicht, bleiben aber erhalten und lassen sich zurückholen." : {
       "localizations" : {
         "de" : {
@@ -4988,6 +5084,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Put the selected removed photos back into “%@”"
+          }
+        }
+      }
+    },
+    "Die neueste Version ließ sich nicht abfragen. %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die neueste Version ließ sich nicht abfragen. %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not look up the latest version. %@"
           }
         }
       }
@@ -5356,6 +5468,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You need an app password. Open PhotoPrism in your browser and go to “Settings”, “Account”, “Apps and Devices”, “Add”. Enter “PhotoSort” as the name, choose “Full Access” and click “Generate”. PhotoPrism shows the app password only once, so copy it here right away."
+          }
+        }
+      }
+    },
+    "Du hast Version %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast Version %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have version %@."
           }
         }
       }
@@ -6256,6 +6384,22 @@
         }
       }
     },
+    "Foto %lld, %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto %1$lld, %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo %lld, %@"
+          }
+        }
+      }
+    },
     "Foto %lld, %lld Punkte, %@" : {
       "localizations" : {
         "de" : {
@@ -6928,6 +7072,38 @@
         }
       }
     },
+    "Fragt beim Start höchstens einmal am Tag bei GitHub nach. Über dich und deine Fotos wird dabei nichts übertragen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragt beim Start höchstens einmal am Tag bei GitHub nach. Über dich und deine Fotos wird dabei nichts übertragen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks GitHub when the app starts, at most once a day. Nothing about you or your photos is sent."
+          }
+        }
+      }
+    },
+    "Frei werdenden Speicher anzeigen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frei werdenden Speicher anzeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show how much space is freed"
+          }
+        }
+      }
+    },
     "Freie Software unter der GNU GPL, Version 3. Ohne jede Gewährleistung." : {
       "localizations" : {
         "de" : {
@@ -7068,6 +7244,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deleted photos disappear from your whole library and, with iCloud Photos, from your other devices as well. In the Photos app they stay under “Recently Deleted” for up to 30 days. You can only restore them there. macOS will ask you once more."
+          }
+        }
+      }
+    },
+    "Gemeinsam vergrößern" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemeinsam vergrößern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom photos together"
           }
         }
       }
@@ -7484,6 +7676,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Takes effect the next time you open PhotoSort."
+          }
+        }
+      }
+    },
+    "GitHub hat unerwartet geantwortet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub hat unerwartet geantwortet."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub sent an unexpected response."
           }
         }
       }
@@ -9152,6 +9360,22 @@
         }
       }
     },
+    "Nach neuer Version suchen …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach neuer Version suchen …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for a New Version…"
+          }
+        }
+      }
+    },
     "Nach rechts drehen" : {
       "localizations" : {
         "de" : {
@@ -9904,6 +10128,22 @@
         }
       }
     },
+    "Ohne Vorschlag und Punkte entscheiden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Vorschlag und Punkte entscheiden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decide without suggestion and points"
+          }
+        }
+      }
+    },
     "Ordner" : {
       "localizations" : {
         "de" : {
@@ -10300,6 +10540,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PhotoSort"
+          }
+        }
+      }
+    },
+    "PhotoSort %@ ist da" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PhotoSort %@ ist da"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PhotoSort %@ is available"
+          }
+        }
+      }
+    },
+    "PhotoSort %@ ist die neueste Version." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PhotoSort %@ ist die neueste Version."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PhotoSort %@ is the latest version."
           }
         }
       }
@@ -10780,6 +11052,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reject"
+          }
+        }
+      }
+    },
+    "Sagt vor dem Papierkorb und vor dem endgültigen Löschen, wie viel Platz die Fotos belegen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sagt vor dem Papierkorb und vor dem endgültigen Löschen, wie viel Platz die Fotos belegen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tells you how much space the photos take up before they go to the trash or are deleted permanently."
           }
         }
       }
@@ -11664,6 +11952,22 @@
         }
       }
     },
+    "Vergrößerst du ein Foto, zeigen alle Fotos der Serie dieselbe Stelle, möglichst dasselbe Gesicht." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergrößerst du ein Foto, zeigen alle Fotos der Serie dieselbe Stelle, möglichst dasselbe Gesicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you zoom in on one photo, all photos of the series show the same spot, if possible the same face."
+          }
+        }
+      }
+    },
     "Von" : {
       "localizations" : {
         "de" : {
@@ -12384,6 +12688,22 @@
         }
       }
     },
+    "Zur Download-Seite" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Download-Seite"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to Download Page"
+          }
+        }
+      }
+    },
     "Zur Sicherheit abgebrochen: Diese Adresse gehört zu keinem Foto in einem Album." : {
       "localizations" : {
         "de" : {
@@ -12444,6 +12764,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bring Back (%lld)"
+          }
+        }
+      }
+    },
+    "Zusammen belegen sie mindestens %@. Frei wird der Platz erst, wenn der Papierkorb geleert ist." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammen belegen sie mindestens %@. Frei wird der Platz erst, wenn der Papierkorb geleert ist."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Together they take up at least %@. The space is only freed once the trash is emptied."
           }
         }
       }

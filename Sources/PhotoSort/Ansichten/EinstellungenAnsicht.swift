@@ -56,6 +56,7 @@ private struct BewertungReiter: View {
                 Reglerzeile(name: L("Belichtung"), text: "", wert: $modell.einst.seite.cfg.wExp, bereich: 0...5, schritt: 0.5)
             }
             Section {
+                Toggle(isOn: $modell.einst.seite.ansicht.blind) { Text("Ohne Vorschlag und Punkte entscheiden"); Text("Die Fotos stehen dann in der Reihenfolge der Aufnahme, und zu Beginn sind alle auf „Behalten“ gesetzt.") }
                 Toggle(isOn: $modell.einst.seite.ansicht.gesichterfarben) { Text("Gesichter farbig umranden"); Text("Grün heißt Lächeln, offene Augen und gut getroffen. Gelb heißt offene Augen ohne Lächeln, Rot heißt Augen zu.") }
             }
             Button("Auf Standard zurücksetzen") { var r = Regler(); r.gap = modell.einst.seite.cfg.gap; r.dist = modell.einst.seite.cfg.dist; modell.einst.seite.cfg = r }
@@ -79,6 +80,7 @@ struct AussortierenReiter: View {
                 Toggle(isOn: $modell.einst.favoriten) { Text("Favoriten schützen"); Text("Was du in der Fotos-App oder in Immich mit einem Herz markiert hast, bleibt immer.") }
                 TextField("Text im Dateinamen", text: $schutz).onSubmit(sichern)
             } header: { Text("Geschützte Fotos") } footer: { Text("Fotos mit diesem Text im Dateinamen bleiben immer. Mehrere Texte trennst du durch Kommas.").foregroundStyle(.secondary) }
+            Section { Toggle(isOn: $modell.einst.speicherplatz) { Text("Frei werdenden Speicher anzeigen"); Text("Sagt vor dem Papierkorb und vor dem endgültigen Löschen, wie viel Platz die Fotos belegen.") } }
         }.formStyle(.grouped).onAppear { schutz = modell.einst.geschuetzt }.onDisappear(perform: sichern)
     }
     @ViewBuilder private func zeile(_ q: QuellenID, _ i: Steckbrief, _ name: String, _ zeit: Bool) -> some View {
@@ -119,7 +121,11 @@ private struct AllgemeinReiter: View {
                 Picker("Darstellung", selection: $modell.einst.seite.ansicht.thema) { Text("Automatisch").tag("auto"); Text("Hell").tag("hell"); Text("Dunkel").tag("dunkel") }
                 Picker(selection: $sprachwahl) { Text("Wie im System").tag(""); ForEach(Sprachwahl.sprachen, id: \.0) { Text(verbatim: $0.1).tag($0.0) } } label: { Text("Sprache"); Text("Gilt ab dem nächsten Start von PhotoSort.") }
                     .onChange(of: sprachwahl) { Sprachwahl.gewaehlt = sprachwahl }
+                Toggle(isOn: $modell.einst.seite.ansicht.gemeinsam) { Text("Gemeinsam vergrößern"); Text("Vergrößerst du ein Foto, zeigen alle Fotos der Serie dieselbe Stelle, möglichst dasselbe Gesicht.") }
                 Toggle(isOn: $modell.einst.mitteilen) { Text("Mitteilen, wenn etwas fertig ist"); Text("Nur wenn es länger dauert und du gerade in einer anderen App bist.") }
+            }
+            Section {
+                Toggle(isOn: $modell.einst.versionen) { Text("Auf neue Versionen hinweisen"); Text("Fragt beim Start höchstens einmal am Tag bei GitHub nach. Über dich und deine Fotos wird dabei nichts übertragen.") }
             }
             Section {
                 LabeledContent("Belegter Speicher") { if let s = stand { Text(text(s.gesamt)).monospacedDigit() } else { ProgressView().controlSize(.small) } }

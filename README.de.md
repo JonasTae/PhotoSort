@@ -11,6 +11,7 @@ Von einem Moment macht man zehn Fotos, und Jahre später liegen immer noch alle 
 **PhotoSort arbeitet komplett auf deinem Mac.** Ähnliche Fotos finden, Gesichter erkennen und bewerten, das alles passiert lokal,
 auf den M-Chips mit der Neural Engine. Dahinter steckt kein Cloud-Dienst, es gibt kein Konto und keine Statistik. Bindest du
 deinen eigenen Fotoserver ein, spricht die App nur mit diesem und mit niemandem sonst.
+Nur wenn du es möchtest, fragt sie bei GitHub nach der neuesten Version.
 
 ## Download
 

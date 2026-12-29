@@ -10,7 +10,7 @@ next to each other and suggests which one to keep. You decide, and nothing leave
 
 **PhotoSort works entirely on your Mac.** Finding similar photos, recognizing faces and rating them all happens locally, on Apple
 silicon with the Neural Engine. There is no cloud service behind it, no account and no tracking. If you connect your own photo
-server, the app talks to that server and to nobody else.
+server, the app talks to that server and to nobody else. Only if you ask for it does it look up the latest version on GitHub.
 
 ## Download
 

@@ -104,6 +104,7 @@ import SwiftUI
         if z == "r", let p = m.fokusBild { m.drehen(p, e.modifierFlags.contains(.shift) ? 270 : 90); return true }
         if m.gross { if esc || z == "f" { m.grossZu(); return true }; return hoch || runter || enter || loesch }
         if let n = Int(z), n >= 1, n <= s.fotos.count { m.fokus = n - 1; m.nurDieses(s, s.fotos[n - 1]); return true }
+        if esc, m.gezoomt { m.ganzZeigen(); return true }
         if enter { m.fertigWeiter(); return true }
         if rechts { m.blaettern(1); return true }
         if links { m.blaettern(-1); return true }
@@ -149,7 +150,7 @@ struct Menues: Commands {
     private var serie: Serie? { modell.imVergleich ? modell.serie : nil }
 
     var body: some Commands {
-        CommandGroup(replacing: .appInfo) { Button("Über PhotoSort") { Ueber.zeigen() } }
+        CommandGroup(replacing: .appInfo) { Button("Über PhotoSort") { Ueber.zeigen() }; Button("Nach neuer Version suchen …") { modell.versionPruefen(vonHand: true) } }
         CommandGroup(replacing: .newItem) {
             Button("Album öffnen …") { if let q = modell.album?.quelle ?? modell.eingerichtete.first { modell.ort = .quelle(q) } else { modell.quellenBlatt = true } }.keyboardShortcut("o").disabled(modell.job != nil)
             Menu("Zuletzt geöffnet") { ForEach(modell.zuletzt.filter(\.erreichbar).prefix(10)) { a in Button(a.name) { modell.oeffnen(a) } } }.disabled(modell.job != nil || modell.zuletzt.isEmpty)
@@ -208,7 +209,7 @@ struct SerienMenue: View {
     let modell: Modell, serie: Serie
     var body: some View {
         Button("Alle Fotos behalten") { modell.alleBehalten(serie) }.disabled(!serie.mehrere)
-        Button("Vorschlag wiederherstellen") { modell.vorschlagen(serie) }.disabled(!serie.mehrere)
+        Button("Vorschlag wiederherstellen") { modell.vorschlagen(serie) }.disabled(!serie.mehrere || modell.blind)
         Button("Serie wieder öffnen") { modell.wiederOeffnen(serie) }.disabled(!modell.istFertig(serie) || serie.nurGeschuetzt)
     }
 }
@@ -234,6 +235,10 @@ struct FotoMenue: View {
         Button("Nur dieses Foto behalten") { modell.nurDieses(serie, bild) }.disabled(!serie.mehrere || bild.entfernt)
         if modell.gesichterMoeglich { Button("Gesichter tauschen …") { modell.augenPruefen(bild) }.disabled(!modell.tauschMoeglich(bild)) }
         Divider()
+        if modell.einst.seite.ansicht.gemeinsam, serie.mehrere, !modell.gross {
+            if modell.gezoomt { Button("Alle Fotos wieder ganz zeigen") { modell.ganzZeigen() } }
+            else if let o = ort { Button("Alle Fotos hier vergrößern") { modell.zoomen(bild, o) } }
+        }
         Button("Groß anzeigen") { modell.grossAuf(serie, bild) }
         Button("Nach rechts drehen") { modell.drehen(bild, 90) }
         Button("Nach links drehen") { modell.drehen(bild, 270) }

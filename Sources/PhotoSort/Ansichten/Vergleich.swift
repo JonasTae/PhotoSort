@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Wie viele Fotos nebeneinander stehen, hängt vom Fenster ab. Kein Foto wird beschnitten.
 /// Hochformat: eine Reihe. Querformat: bis zu zwei Reihen. Weitere Fotos stehen darunter;
-/// weil nach Punkten sortiert ist, sind das die schwächeren.
+/// weil nach Punkten sortiert ist, sind das die schwächeren. Nur beim blinden Entscheiden geht es nach der Zeit.
 struct Aufteilung: Equatable {
     var seitlich = false         // Gesichter neben dem Foto statt darunter
     var w = 300.0                // Breite des Fotos
@@ -156,6 +156,7 @@ struct Fotokarte: View {
     let serie: Serie, bild: Bild, stelle: Int, m: Aufteilung, gesichter: Int, beste: [Merkmal: Int]
     @Environment(Modell.self) private var modell
     @State private var drueber = false
+    @State private var anfang: Blick?            // vergrößerte Stelle zu Beginn des Aufziehens oder Schiebens
     private var hoehe: Double { (m.w / bild.verhaeltnis).rounded() }
     private var behalten: Bool { modell.behalten(bild) }
     private var jaFarbe: Color { modell.istFrueher(serie) ? .frueher : .ja }
@@ -173,7 +174,7 @@ struct Fotokarte: View {
                 .contentShape(.rect)
                 .onTapGesture { modell.fokus = stelle; modell.umschalten(bild) }
                 .accessibilityElement(children: .ignore).accessibilityAddTraits([.isButton, behalten ? .isSelected : []])
-                .accessibilityLabel("Foto \(stelle + 1), \(bild.punkte) Punkte, \(urteil)").accessibilityAction { modell.umschalten(bild) }
+                .accessibilityLabel(modell.blind ? "Foto \(stelle + 1), \(urteil)" : "Foto \(stelle + 1), \(bild.punkte) Punkte, \(urteil)").accessibilityAction { modell.umschalten(bild) }
                 .overlay(alignment: .topLeading) { fragen }
             if m.seitlich { textSeitlich } else { textUnten }
         }
@@ -212,9 +213,30 @@ struct Fotokarte: View {
             } } }
             .contextMenu { FotoMenue(modell: modell, serie: serie, bild: bild, ort: CGPoint(x: f.x + f.w / 2, y: f.y + f.h / 2)) }
     }
+    /// Aufziehen vergrößert alle Fotos der Serie an derselben Stelle, Ziehen verschiebt sie gemeinsam
+    private func aufziehen(_ b: Blick?) -> some Gesture {
+        MagnifyGesture().onChanged { v in
+            let a = anfang ?? b.flatMap { $0.faktor > 1 ? $0 : nil } ?? Blick(faktor: 1, ort: Blick.klemme(CGPoint(x: v.startAnchor.x, y: v.startAnchor.y)), bild: bild.id)
+            anfang = a; modell.ausschnitt = nil
+            modell.blick = Blick(faktor: max(1, min(Blick.hoechstens, a.faktor * v.magnification)), ort: a.ort, bild: bild.id)
+        }.onEnded { _ in anfang = nil; if (modell.blick?.faktor ?? 1) < 1.1 { modell.ganzZeigen() } }
+    }
+    private func schieben(_ b: Blick?) -> some Gesture {
+        DragGesture(minimumDistance: 5).onChanged { v in
+            guard let a = anfang ?? b, a.faktor > 1 else { return }
+            anfang = a
+            modell.blick = Blick(faktor: a.faktor, ort: Blick.klemme(CGPoint(x: a.ort.x - v.translation.width / (m.w * (a.faktor - 1)), y: a.ort.y - v.translation.height / (hoehe * (a.faktor - 1)))), bild: bild.id)
+        }.onEnded { _ in anfang = nil }
+    }
     private var foto: some View {
-        Fotobild(bild: bild).frame(width: m.w, height: hoehe)
-            .overlay { Gesichterebene(serie: serie, bild: bild) }
+        // Unter der Großansicht muss sich nichts mitbewegen
+        let b = modell.gross ? nil : modell.blick(auf: bild), zoom = b?.faktor ?? 1, anker = b.map { UnitPoint(x: $0.ort.x, y: $0.ort.y) } ?? .center, gemeinsam = modell.einst.seite.ansicht.gemeinsam
+        return Fotobild(bild: bild).frame(width: m.w, height: hoehe)
+            .scaleEffect(zoom, anchor: anker).clipped()
+            .overlay { Gesichterebene(serie: serie, bild: bild, lupe: zoom <= 1, zoom: zoom, anker: anker) }
+            .contentShape(.rect)
+            .simultaneousGesture(aufziehen(b), including: gemeinsam ? .all : .subviews)
+            .gesture(schieben(b), including: gemeinsam && zoom > 1 ? .all : .subviews)
             .overlay(alignment: .topTrailing) { marke.padding(10) }
             .overlay(alignment: .topLeading) { HStack(spacing: 6) {
                 if modell.istNeu(bild), !serie.fotos.allSatisfy(modell.istNeu) { Schild(text: L("Neu")) }
@@ -249,7 +271,7 @@ struct Fotokarte: View {
     private var urteil: String { bild.geschuetzt ? L("Bleibt immer") : bild.entfernt ? (behalten ? L("Kommt zurück") : L("Entfernt")) : behalten ? L("Behalten") : L("Raus") }
     private var kopf: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\(bild.punkte)").font(.system(size: 23, weight: .bold)).monospacedDigit().help("Punkte von 0 bis 100")
+            if !modell.blind { Text("\(bild.punkte)").font(.system(size: 23, weight: .bold)).monospacedDigit().help("Punkte von 0 bis 100") }
             Text(urteil).font(.system(size: 14, weight: .semibold)).foregroundStyle(bild.geschuetzt ? Color.festText : behalten ? jaFarbe : .secondary)
         }
     }
@@ -274,19 +296,19 @@ struct Fotokarte: View {
     private var textUnten: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack { kopf; Spacer(minLength: 6); knoepfe }.frame(height: 28)
-            werte
+            if !modell.blind { werte }
             Text(bild.foto.beschreibung).font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
         }.padding(.top, 13).padding(.horizontal, 2).frame(height: Aufteilung.textUnten, alignment: .top)
     }
     private var textSeitlich: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 16) { kopf; Spacer(minLength: 0); knoepfe }.frame(height: 28)
-            HStack(spacing: 13) {
+            if !modell.blind { HStack(spacing: 13) {
                 ForEach(Merkmal.allCases.filter { bild.werte[$0] != nil }, id: \.self) { k in
                     let v = Int((bild.werte[k]! * 100).rounded()), top = beste[k] == v
                     HStack(spacing: 4) { Text("\(v)").fontWeight(.semibold).monospacedDigit(); Text(k.name).opacity(top ? 1 : 0.75) }.font(.system(size: 12)).foregroundStyle(top ? Color.bester : .primary).fixedSize()
                 }
-            }
+            } }
         }.padding(.top, 12).padding(.horizontal, 2).frame(height: Aufteilung.textSeite, alignment: .topLeading)
     }
 }
@@ -326,7 +348,7 @@ struct Dock: View {
                     if serie.mehrere {
                         HStack(spacing: 2) {
                             if fertig, da > 0 { Button("Wieder öffnen") { modell.wiederOeffnen(serie) } }
-                            Button("Vorschlag") { modell.vorschlagen(serie) }.help("Den Vorschlag wiederherstellen")
+                            if !modell.blind { Button("Vorschlag") { modell.vorschlagen(serie) }.help("Den Vorschlag wiederherstellen") }
                             Button("Alle behalten") { modell.alleBehalten(serie) }
                         }.buttonStyle(.accessoryBar).fixedSize()
                     }
@@ -366,6 +388,7 @@ struct FertigSeite: View {
                 if !s.isEmpty { Button("Serien ansehen") { modell.ort = .uebersicht }.buttonStyle(.glass) }
                 Button("Anderes Album öffnen") { modell.ort = .quelle(modell.album?.quelle ?? .apple) }.buttonStyle(.glass)
             }.controlSize(.large).padding(.top, 8)
+            if raus > 0, modell.darfAendern, let p = modell.platzText { Text(p).font(.callout).multilineTextAlignment(.center).frame(maxWidth: 460) }
             if raus > 0, modell.darfAendern { AktionHinweis().frame(maxWidth: 460).padding(.top, 4) }
         }.padding(30).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
