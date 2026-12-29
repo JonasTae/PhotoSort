@@ -5,8 +5,6 @@ import Vision
 /// Findet Gesichter gründlicher als ein einzelner Blick aufs ganze Foto: Vier überlappende Viertel werden vergrößert noch einmal durchsucht.
 /// Was nur dort auftaucht, zählt erst, wenn noch etwas anderes dafür spricht.
 public enum Gesichtsfinder {
-    private static let ganz = CGRect(x: 0, y: 0, width: 1, height: 1)
-
     /// Alle Gesichter im Verhältnis zur Bildgröße, Ursprung unten links wie bei Vision
     public static func suche(_ b: CGImage) throws -> [VNFaceObservation] {
         let h = VNImageRequestHandler(cgImage: b), r = VNDetectFaceRectanglesRequest()

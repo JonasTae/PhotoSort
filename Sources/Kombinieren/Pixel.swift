@@ -6,7 +6,7 @@ import simd
 
 /// Die Übersetzungen liefert die App mit, der deutsche Text ist der Schlüssel
 func L(_ text: String.LocalizationValue) -> String { String(localized: text) }
-public struct Fehler: LocalizedError { public var errorDescription: String?; public init(_ t: String.LocalizationValue) { errorDescription = L(t) } }
+struct Fehler: LocalizedError { var errorDescription: String?; init(_ t: String.LocalizationValue) { errorDescription = L(t) } }
 typealias P = SIMD2<Double>
 typealias F4 = SIMD4<Float>
 

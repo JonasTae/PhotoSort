@@ -3,25 +3,23 @@ import Foundation
 /// Einfache, wartende HTTP-Anfragen für die Server-Quellen. Cookies gelten nur innerhalb eines Objekts.
 final class Netz: @unchecked Sendable {
     struct Status: LocalizedError {
-        var code: Int, text: String, daten: Data, http: HTTPURLResponse?
+        var code: Int, text: String, daten: Data
         var errorDescription: String? { text.isEmpty ? L("Der Server meldet einen Fehler (\(code)).") : L("Der Server meldet einen Fehler (\(code)). \(text)") }
     }
     struct Antwort { var daten: Data; var http: HTTPURLResponse; var typ: String { http.value(forHTTPHeaderField: "Content-Type") ?? "" } }
 
     let name: String, basis: String
-    private let kopf = Kasten<[String: String]>([:])
+    private let kopf: [String: String]
     private let sitzung: URLSession
 
     /// `basis` ohne Schrägstrich am Ende. Pfade beginnen mit "/" und sind schon passend kodiert.
     init(_ name: String, _ basis: String, kopf: [String: String] = [:], zeit: Double = 60) {
-        self.name = name; self.basis = basis; self.kopf.aendere { $0 = kopf }
+        self.name = name; self.basis = basis; self.kopf = kopf
         let k = URLSessionConfiguration.ephemeral
         k.httpMaximumConnectionsPerHost = 8; k.timeoutIntervalForRequest = zeit; k.waitsForConnectivity = false
         sitzung = URLSession(configuration: k, delegate: Weiterleitung(), delegateQueue: nil)
     }
     deinit { sitzung.finishTasksAndInvalidate() }
-
-    func setze(_ feld: String, _ wert: String?) { kopf.aendere { $0[feld] = wert } }
 
     /// Wirft `Status` bei allem außer 2xx, sonst `Fehler`, wenn der Server nicht erreichbar ist.
     @discardableResult func hole(_ methode: String, _ pfad: String, kopf extra: [String: String] = [:], daten: Data? = nil, typ: String? = nil, zeit: Double? = nil) throws -> Antwort {
@@ -29,7 +27,7 @@ final class Netz: @unchecked Sendable {
         var a = URLRequest(url: u); if let zeit { a.timeoutInterval = zeit }
         a.httpMethod = methode; a.httpBody = daten
         // Zugangsdaten nur an den eigenen Server schicken
-        if u.host == URL(string: basis)?.host { for (k, v) in kopf.wert { a.setValue(v, forHTTPHeaderField: k) } }
+        if u.host == URL(string: basis)?.host { for (k, v) in kopf { a.setValue(v, forHTTPHeaderField: k) } }
         if let typ { a.setValue(typ, forHTTPHeaderField: "Content-Type") }
         for (k, v) in extra { a.setValue(v, forHTTPHeaderField: k) }
         let warten = DispatchSemaphore(value: 0), erg = Kasten<(Data?, URLResponse?, Error?)>((nil, nil, nil))
@@ -40,7 +38,7 @@ final class Netz: @unchecked Sendable {
         guard let h = r as? HTTPURLResponse, let d else { throw Fehler("\(name) antwortet nicht.") }
         guard (200..<300).contains(h.statusCode) else {
             let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any]
-            throw Status(code: h.statusCode, text: (o?["message"] ?? o?["error"] ?? o?["detail"]) as? String ?? "", daten: d, http: h)
+            throw Status(code: h.statusCode, text: (o?["message"] ?? o?["error"] ?? o?["detail"]) as? String ?? "", daten: d)
         }
         return Antwort(daten: d, http: h)
     }
