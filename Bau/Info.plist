@@ -8,8 +8,8 @@
 <key>NSHumanReadableCopyright</key><string>© 2026 JonasTae</string>
 <key>CFBundleExecutable</key><string>PhotoSort</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.1</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.2</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>CFBundleIconName</key><string>PhotoSort</string>
 <key>CFBundleIconFile</key><string>PhotoSort</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>

@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.2
+
+_2026-12-30_
+
+PhotoSort 1.2 makes swapped faces fit much better and only suggests faces of the same person.
+
+### New Features
+
+- Choose what is swapped: the whole face or only the eyes, separately for each person. With “Eyes Only”, the mouth and chin stay as they are in the photo.
+- Recognize the same person when swapping faces. PhotoSort now compares the faces themselves instead of only their position and hair, and leaves out everyone else. If it is not quite sure, it says so. The model it uses is included in the app and runs on your Mac.
+
+### Improvements
+
+- Swapped faces now adapt to the photo: PhotoSort compensates for a head that is turned or tilted a little differently and matches light, sharpness and noise.
+- When you save a swapped face at full resolution, PhotoSort uses exactly the face you picked.
+
+### Fixes
+
+- Decisions you make while new photos are still being synced in the background are no longer lost.
+- Photos you edited in the Photos app, Immich or PhotoPrism get a new preview and a new rating.
+- The protected text in file names now applies while you type, without pressing Return.
+- Folders named “Aussortiert” or “Rejected” are now skipped at every level, so rejected photos do not come back when you add a parent folder.
+
+### Good to Know
+
+- PhotoSort may miss a matching face, for example when the head is turned far to the side.
+- If the head is turned far to the side, the nose can look slightly bent after the swap. Look closely or pick a different face.
+- The app is about 10 MB larger because it includes the face model [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface) (Apache 2.0).
+
+[All changes since 1.1](https://github.com/JonasTae/PhotoSort/compare/v1.1...v1.2)
+
 ## 1.1
 
 _2026-12-29_
