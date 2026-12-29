@@ -15,5 +15,5 @@ starte KombinierenTests --filter '^KombinierenTests\.' --skip "alleAugenOffen|re
 ( sleep ${ZEITLIMIT:-120}; kill $p ) &>/dev/null & wache=$!        # hängt etwas, ist nach zwei Minuten Schluss, auf langsamen Rechnern mit ZEITLIMIT später
 r=0; for q in $p; do wait $q || r=1; done
 kill $wache 2>/dev/null
-for n in {1..$i}; do grep -E "✘|error:" $o/$n; grep -E "Test run with [1-9]" $o/$n || { echo "Lauf $n hat keine Tests ausgeführt"; tail -5 $o/$n; r=1 }; done
+for n in {1..$i}; do grep -E "✘|error:|skipped" $o/$n; grep -E "Test run with [1-9]" $o/$n || { echo "Lauf $n hat keine Tests ausgeführt"; tail -5 $o/$n; r=1 }; done
 rm -r $o; exit $r

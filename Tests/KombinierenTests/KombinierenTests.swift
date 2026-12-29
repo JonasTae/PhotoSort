@@ -1,4 +1,5 @@
 import CoreImage
+import CoreML
 import Foundation
 import Testing
 import Vision
@@ -17,6 +18,9 @@ private func paar(_ aendere: (inout Kopf) -> Void) -> [Aufnahme] {
     a.koepfe = Array(a.koepfe[1...2]); b.koepfe = a.koepfe; b.koepfe[1].offen = 1; b.koepfe[1].x += 0.004; b.saat = 9; b.licht = 1.05; aendere(&b.koepfe[1])
     return [a, b]
 }
+
+/// Ohne Neural Engine, etwa auf den virtuellen Macs von GitHub, misst Apples Bilderkennung etwas anders. Auf jedem Mac mit M-Chip ist sie da.
+private let neuralEngine = MLComputeDevice.allComputeDevices.contains { if case .neuralEngine = $0 { true } else { false } }
 
 @Suite(.serialized) struct Kombinierentests {
     @Test func alleAugenOffen() throws {
@@ -40,7 +44,7 @@ private func paar(_ aendere: (inout Kopf) -> Void) -> [Aufnahme] {
         if w <= 0.15 { #expect(m.personen[1].gewaehlt == 1) }
         if w >= 0.5 { #expect(m.personen[1].gewaehlt == nil) }
     }
-    @Test func hand() throws {
+    @Test(.enabled(if: neuralEngine, "braucht die Neural Engine")) func hand() throws {
         let m = try Montage(paar { $0.hand = true }.map(rendere)); try m.waehle(grund: 0); bericht("Hand", m); schreibeWennGewuenscht(m, "hand")
         #expect(m.personen.last?.kandidaten.first?.urteil != .gut)
     }
@@ -93,7 +97,7 @@ private func paar(_ aendere: (inout Kopf) -> Void) -> [Aufnahme] {
         #expect(try findeGesichter(l.ergebnis())[0].offen < Montage.zu)            // auf Wunsch auch ein Gesicht mit geschlossenen Augen
     }
     /// Zwei Minuten später steht dieselbe Person woanders, daneben jemand anderes
-    @Test func ausAndererSerie() throws {
+    @Test(.enabled(if: neuralEngine, "braucht die Neural Engine")) func ausAndererSerie() throws {
         let g = gruppe(); var f = g[0]; f.saat = 7; f.koepfe = [g[0].koepfe[0], g[0].koepfe[2]]
         f.koepfe[1].x = 0.24; f.koepfe[1].offen = 1; f.koepfe[0].x = 0.76
         let b = [g[0], f].map(rendere), r = anteil(try findeGesichter(b[0])[2].rahmen, b[0])
