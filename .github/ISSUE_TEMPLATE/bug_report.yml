@@ -32,7 +32,7 @@ body:
     attributes:
       label: Versions
       description: PhotoSort (see About PhotoSort), macOS, and the server if you use one
-      placeholder: PhotoSort 1.0, macOS 26.2, Immich 2.5
+      placeholder: PhotoSort 1.1, macOS 26.2, Immich 2.5
     validations:
       required: true
   - type: textarea

@@ -20,6 +20,8 @@ PhotoSort into your Applications folder. You need macOS 26 or later and a Mac wi
 The app is signed and notarized by Apple. The first time you open it, macOS only asks whether you really want to open an app
 from the internet. You can also [build it yourself](#building).
 
+What is new in each version is in the [changelog](CHANGELOG.md).
+
 ## What it does
 
 Photos taken within a short time that look alike are grouped into a series. Every photo gets points for smiling faces,

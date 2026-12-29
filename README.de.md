@@ -21,6 +21,8 @@ in den Ordner „Programme“ ziehen. Nötig sind macOS 26 oder neuer und ein Ma
 Die App ist signiert und von Apple beglaubigt. Beim ersten Öffnen fragt macOS nur, ob du eine App aus dem Internet wirklich
 öffnen möchtest. Du kannst sie auch [selbst bauen](#selbst-bauen).
 
+Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md) (auf Englisch).
+
 ## Was die App macht
 
 Fotos, die kurz nacheinander entstanden sind und sich ähneln, kommen in eine Serie. Jedes Foto bekommt Punkte für Lächeln,
