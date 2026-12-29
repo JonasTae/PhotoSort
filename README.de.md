@@ -53,6 +53,11 @@ Probiere sie deshalb zuerst mit einem Testalbum aus und [schreib mir](https://gi
 PhotoSort gibt es auf Deutsch und Englisch. Die App richtet sich nach der Sprache deines Mac, in den Einstellungen kannst du sie
 ändern. Die [Anleitung](docs/manual.de.md) erklärt alles genau und steckt auch in der App unter „Hilfe“.
 
+## Mit KI programmiert
+
+PhotoSort ist zu großen Teilen mit agentischen KI-Werkzeugen wie Claude Code programmiert. Was die App kann und wie sie sich
+bedient, entscheide ich, und ich nutze sie für meine eigenen Fotos. Der Code ist offen, du kannst also selbst nachsehen, was er tut.
+
 ## Selbst bauen
 
 Nötig ist Xcode 26 oder neuer, sonst nichts.

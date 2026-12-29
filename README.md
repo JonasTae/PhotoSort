@@ -51,6 +51,11 @@ please try them with a test album first and [tell me](https://github.com/JonasTa
 PhotoSort is available in English and German. It follows the language of your Mac, and you can change that in Settings.
 The [manual](docs/manual.md) explains everything in detail and is also built into the app under Help.
 
+## Made with AI
+
+Much of PhotoSort was programmed with agentic AI tools such as Claude Code. I decide what the app does and how it should work, and
+I use it for my own photos. The code is open, so you can check for yourself what it does.
+
 ## Building
 
 You need Xcode 26 or later. There are no other dependencies.
